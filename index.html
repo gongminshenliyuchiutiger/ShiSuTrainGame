@@ -1,0 +1,1761 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>星際師速列車：絕地教師挑戰</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Staatliches&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* New CSS for added features */
+        .mute-button, .pause-button {
+            width: clamp(35px, 7vw, 55px);
+            height: clamp(35px, 7vw, 55px);
+            border-radius: 50%;
+            background: linear-gradient(45deg, var(--star-neon-blue), #004444);
+            border: 2px solid var(--star-neon-blue);
+            color: var(--star-neon-blue);
+            font-size: clamp(14px, 2.5vw, 22px);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 15px var(--star-neon-blue);
+            margin-left: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .mute-button:hover, .pause-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 25px var(--star-neon-blue);
+        }
+        
+        .top-controls .control-group {
+            display: flex;
+            align-items: center;
+        }
+
+        .quick-start-overlay, .pause-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1001;
+            padding: 20px;
+        }
+
+        .quick-start-content, .pause-content {
+            background: linear-gradient(135deg, var(--dark-panel), #2a2a4e);
+            border: 3px solid var(--star-neon-yellow);
+            border-radius: 15px;
+            padding: clamp(20px, 4vw, 40px);
+            max-width: clamp(300px, 80vw, 700px);
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 0 50px var(--star-neon-yellow);
+            color: var(--star-neon-blue);
+            text-align: center;
+            position: relative;
+        }
+
+        .quick-start-content h3, .pause-content h3 {
+            color: var(--star-neon-green);
+            font-family: 'Staatliches', cursive;
+            font-size: clamp(20px, 4vw, 32px);
+            margin-bottom: 15px;
+            text-shadow: 0 0 15px var(--star-neon-green);
+        }
+        .quick-start-content p, .quick-start-content ul, .pause-content p {
+            font-size: clamp(14px, 2.5vw, 18px);
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+
+        .quick-start-content ul {
+            list-style: none;
+            padding: 0;
+        }
+        .quick-start-content li {
+            margin-bottom: 5px;
+        }
+        .quick-start-content .highlight {
+            color: var(--star-neon-yellow);
+            font-weight: bold;
+        }
+
+        .quick-start-button, .pause-content .resume-button {
+            background: linear-gradient(45deg, var(--star-neon-orange), var(--star-neon-red));
+            border: 2px solid var(--star-neon-orange);
+            border-radius: 25px;
+            padding: clamp(10px, 2vw, 15px) clamp(20px, 4vw, 30px);
+            color: #000;
+            font-family: 'Orbitron', monospace;
+            font-size: clamp(14px, 2.5vw, 18px);
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 20px var(--star-neon-orange);
+            margin-top: 15px;
+        }
+        .quick-start-button:hover, .pause-content .resume-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px var(--star-neon-orange);
+        }
+
+        /* Train collision feedback */
+        .train.flash {
+            animation: trainFlash 0.3s linear;
+        }
+
+        @keyframes trainFlash {
+            0% { filter: brightness(1); }
+            50% { filter: brightness(2) drop-shadow(0 0 20px rgba(255, 255, 255, 0.8)); }
+            100% { filter: brightness(1); }
+        }
+
+        /* Base styles from previous version */
+        body {
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --star-neon-blue: #00ffff;
+            --star-neon-green: #00ff00;
+            --star-neon-purple: #ff00ff;
+            --star-neon-yellow: #ffff00;
+            --star-neon-orange: #ff8800;
+            --star-neon-red: #ff0040;
+            --dark-bg: #0a0a0a;
+            --dark-panel: #1a1a2e;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Orbitron', monospace;
+            background: linear-gradient(135deg, var(--dark-bg) 0%, #16213e 50%, var(--dark-bg) 100%);
+            color: var(--star-neon-blue);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .top-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: clamp(10px, 2vw, 20px);
+            background: rgba(26, 26, 46, 0.8);
+            backdrop-filter: blur(10px);
+            z-index: 100; /* Ensure controls are above everything */
+            position: relative; /* For z-index to work */
+        }
+
+        .rules-button {
+            width: clamp(40px, 8vw, 60px);
+            height: clamp(40px, 8vw, 60px);
+            border-radius: 50%;
+            background: linear-gradient(45deg, var(--star-neon-green), #004400);
+            border: 2px solid var(--star-neon-green);
+            color: var(--star-neon-green);
+            font-size: clamp(16px, 3vw, 24px);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 20px var(--star-neon-green);
+        }
+
+        .rules-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 30px var(--star-neon-green);
+        }
+
+        .title {
+            font-family: 'Staatliches', cursive;
+            font-size: clamp(20px, 4vw, 36px);
+            text-align: center;
+            color: var(--star-neon-blue);
+            text-shadow: 0 0 20px var(--star-neon-blue);
+            animation: titleGlow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes titleGlow {
+            from { text-shadow: 0 0 20px var(--star-neon-blue); }
+            to { text-shadow: 0 0 30px var(--star-neon-blue), 0 0 40px var(--star-neon-blue); }
+        }
+
+        .score-display {
+            font-size: clamp(16px, 3vw, 24px);
+            color: var(--star-neon-yellow);
+            text-shadow: 0 0 15px var(--star-neon-yellow);
+            font-weight: 700;
+        }
+
+        .main-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: clamp(15px, 3vw, 25px);
+            padding: clamp(10px, 2vw, 20px);
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .stats-section {
+            background: rgba(26, 26, 46, 0.9);
+            border: 2px solid var(--star-neon-blue);
+            border-radius: 12px;
+            padding: clamp(15px, 3vw, 20px);
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: clamp(12px, 2vw, 18px);
+        }
+
+        .game-wrapper {
+            background: rgba(26, 26, 46, 0.9);
+            border: 3px solid var(--star-neon-purple);
+            border-radius: 15px;
+            box-shadow: 0 0 30px var(--star-neon-purple);
+            animation: glitchEffect 3s ease-in-out infinite;
+            padding: clamp(15px, 3vw, 25px);
+            position: relative;
+        }
+
+        @keyframes glitchEffect {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-1px); }
+            40% { transform: translateX(1px); }
+            60% { transform: translateX(-1px); }
+            80% { transform: translateX(1px); }
+        }
+
+        .stat-item {
+            background: rgba(0, 255, 255, 0.1);
+            border: 1px solid var(--star-neon-blue);
+            border-radius: 8px;
+            padding: clamp(8px, 1.5vw, 12px);
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.3);
+        }
+
+        .stat-label {
+            font-size: clamp(12px, 2vw, 16px);
+            color: var(--star-neon-blue);
+            margin-bottom: 5px;
+            font-weight: 700;
+        }
+
+        .stat-value {
+            font-size: clamp(14px, 2.5vw, 18px);
+            color: var(--star-neon-green);
+            margin-bottom: 8px;
+            font-weight: 900;
+        }
+
+        .stat-bar {
+            height: clamp(8px, 1.5vw, 12px);
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .stat-fill {
+            height: 100%;
+            transition: width 0.5s ease;
+            border-radius: 6px;
+        }
+
+        .elegance .stat-fill { background: linear-gradient(90deg, var(--star-neon-purple), var(--star-neon-blue)); }
+        .achievement .stat-fill { background: linear-gradient(90deg, var(--star-neon-yellow), var(--star-neon-orange)); }
+        .innovation .stat-fill { background: linear-gradient(90deg, var(--star-neon-green), var(--star-neon-blue)); }
+        .health .stat-fill { background: linear-gradient(90deg, var(--star-neon-red), var(--star-neon-orange)); }
+        .happiness .stat-fill { background: linear-gradient(90deg, var(--star-neon-green), var(--star-neon-blue)); }
+        .passion .stat-fill { background: linear-gradient(90deg, var(--star-neon-purple), var(--star-neon-red)); }
+
+        .game-area {
+            width: 100%;
+            height: clamp(450px, 65vh, 700px);
+            background: 
+                radial-gradient(circle at 50% 50%, rgba(0, 255, 255, 0.1) 0%, transparent 50%),
+                linear-gradient(180deg, #0a0a0a 0%, #1a1a2e 50%, #0a0a0a 100%);
+            border-radius: 10px;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: clamp(15px, 3vw, 25px);
+            transition: background 1s ease-in-out; /* Smooth background transitions */
+        }
+
+        .tracks {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: flex;
+            justify-content: space-around;
+            align-items: stretch;
+        }
+
+        .track {
+            flex: 1;
+            border-left: 2px dashed var(--star-neon-blue);
+            position: relative;
+            animation: trackMove 2s linear infinite;
+        }
+
+        @keyframes trackMove {
+            0% { background-position: 0 0; }
+            100% { background-position: 0 40px; }
+        }
+
+        .train { /* Now for the mascot image */
+            position: absolute;
+            bottom: 20px;
+            left: 16.66%;
+            transform: translateX(-50%);
+            width: clamp(50px, 10vw, 80px); /* Adjusted size for mascot */
+            height: clamp(50px, 10vw, 80px); /* Adjusted size for mascot */
+            transition: left 0.3s ease;
+            animation: trainPulse 1.5s ease-in-out infinite alternate;
+            z-index: 10;
+        }
+
+        .train img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        @keyframes trainPulse {
+            from { 
+                filter: drop-shadow(0 0 10px var(--star-neon-blue)) drop-shadow(0 0 10px var(--star-neon-purple));
+            }
+            to { 
+                filter: drop-shadow(0 0 20px var(--star-neon-blue)) drop-shadow(0 0 20px var(--star-neon-purple));
+            }
+        }
+
+        .item {
+            position: absolute;
+            top: -50px;
+            font-size: clamp(16px, 3vw, 24px);
+            padding: clamp(5px, 1vw, 8px) clamp(8px, 1.5vw, 12px);
+            border-radius: 8px;
+            border: 2px solid;
+            backdrop-filter: blur(5px);
+            transition: transform 0.1s ease;
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: clamp(12px, 2vw, 16px);
+            white-space: nowrap;
+        }
+
+        .good-item {
+            background: linear-gradient(45deg, rgba(0, 255, 0, 0.3), rgba(0, 255, 255, 0.2));
+            border-color: var(--star-neon-green);
+            color: var(--star-neon-green);
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.5);
+        }
+
+        .bad-item {
+            background: linear-gradient(45deg, rgba(255, 0, 64, 0.3), rgba(255, 136, 0, 0.2));
+            border-color: var(--star-neon-red);
+            color: var(--star-neon-red);
+            box-shadow: 0 0 15px rgba(255, 0, 64, 0.5);
+        }
+
+        /* New item type: Special Item */
+        .special-item {
+            background: linear-gradient(45deg, rgba(255, 255, 0, 0.3), rgba(255, 128, 0, 0.2));
+            border-color: var(--star-neon-yellow);
+            color: var(--star-neon-yellow);
+            box-shadow: 0 0 15px rgba(255, 255, 0, 0.5);
+        }
+
+        .floating-text {
+            position: absolute;
+            font-size: clamp(14px, 2.5vw, 18px);
+            font-weight: 700;
+            pointer-events: none;
+            z-index: 20;
+            animation: floatUp 1.5s ease-out forwards;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-50px); }
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: clamp(20px, 4vw, 40px);
+            padding: clamp(15px, 3vw, 25px);
+        }
+
+        .control-btn {
+            width: clamp(50px, 10vw, 80px);
+            height: clamp(50px, 10vw, 80px);
+            border-radius: 50%;
+            background: linear-gradient(45deg, var(--star-neon-blue), #004444);
+            border: 2px solid var(--star-neon-blue);
+            color: var(--star-neon-blue);
+            font-size: clamp(20px, 4vw, 32px);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 20px var(--star-neon-blue);
+        }
+
+        .control-btn:hover, .control-btn:active {
+            transform: scale(1.1);
+            box-shadow: 0 0 30px var(--star-neon-blue);
+        }
+
+        .game-over {
+            position: fixed; /* 讓它覆蓋整個視窗 */
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(26, 26, 46, 0.98); /* 稍微更不透明 */
+            border: none; /* 移除外框，讓它看起來不被「框住」 */
+            border-radius: 0; /* 移除圓角 */
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: clamp(10px, 2vh, 20px); /* 使用vh確保在不同螢幕高度下適應 */
+            padding: clamp(15px, 3vh, 30px); /* 使用vh確保在不同螢幕高度下適應 */
+            z-index: 1000; /* 確保在最上層 */
+            overflow-y: auto; /* 確保內容超出時可滾動 */
+        }
+
+        .game-over h2 {
+            font-family: 'Staatliches', cursive;
+            font-size: clamp(24px, 5vw, 48px);
+            color: var(--star-neon-yellow);
+            text-shadow: 0 0 20px var(--star-neon-yellow);
+            text-align: center;
+            margin-bottom: clamp(5px, 1vh, 10px); /* 調整標題底部間距 */
+        }
+
+        .chart-container {
+            width: 100%; /* 取父容器的全部寬度 */
+            max-width: 400px; /* 最大寬度 */
+            aspect-ratio: 1 / 1; /* 保持正方形 */
+            position: relative;
+            margin: clamp(5px, 1vh, 10px) auto; /* 垂直間距使用vh */
+        }
+
+        .name-input {
+            background: rgba(0, 255, 255, 0.1);
+            border: 2px solid var(--star-neon-blue);
+            border-radius: 8px;
+            padding: clamp(8px, 1.5vw, 12px);
+            color: var(--star-neon-blue);
+            font-family: 'Orbitron', monospace;
+            font-size: clamp(14px, 2.5vw, 18px);
+            text-align: center;
+            width: clamp(200px, 40vw, 300px);
+            margin-bottom: clamp(5px, 1vh, 10px); /* 調整底部間距 */
+        }
+
+        .name-input::placeholder {
+            color: rgba(0, 255, 255, 0.5);
+        }
+
+        .restart-btn {
+            background: linear-gradient(45deg, var(--star-neon-yellow), var(--star-neon-orange));
+            border: 2px solid var(--star-neon-yellow);
+            border-radius: 25px;
+            padding: clamp(10px, 2vw, 15px) clamp(20px, 4vw, 30px);
+            color: #000;
+            font-family: 'Orbitron', monospace;
+            font-size: clamp(14px, 2.5vw, 18px);
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 20px var(--star-neon-yellow);
+            margin-top: clamp(5px, 1vh, 10px); /* 調整頂部間距 */
+        }
+
+        .restart-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px var(--star-neon-yellow);
+        }
+
+        .rules-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .rules-content {
+            background: linear-gradient(135deg, var(--dark-panel), #2a2a4e);
+            border: 3px solid var(--star-neon-blue);
+            border-radius: 15px;
+            padding: clamp(20px, 4vw, 40px);
+            max-width: clamp(300px, 80vw, 800px);
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 0 50px var(--star-neon-blue);
+            position: relative;
+        }
+
+        .rules-content h3 {
+            color: var(--star-neon-yellow);
+            font-family: 'Staatliches', cursive;
+            font-size: clamp(18px, 3.5vw, 28px);
+            margin-bottom: 15px;
+            text-shadow: 0 0 15px var(--star-neon-yellow);
+        }
+
+        .rules-content p, .rules-content li {
+            color: var(--star-neon-blue);
+            font-size: clamp(12px, 2vw, 16px);
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+
+        .close-rules {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            background: none;
+            border: none;
+            color: var(--star-neon-red);
+            font-size: clamp(20px, 4vw, 32px);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .close-rules:hover {
+            color: var(--star-neon-yellow);
+            text-shadow: 0 0 15px var(--star-neon-yellow);
+        }
+
+        .copyright {
+            text-align: center;
+            padding: clamp(15px, 3vw, 25px);
+            color: var(--star-neon-blue);
+            font-size: clamp(12px, 2vw, 16px);
+            text-shadow: 0 0 10px var(--star-neon-blue);
+        }
+
+        /* Enhanced Responsive Design */
+        @media (max-width: 1200px) {
+            .main-container {
+                padding: clamp(8px, 1.5vw, 15px);
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            }
+        }
+
+        @media (max-width: 992px) {
+            .stats-grid {
+                grid-template-columns: repeat(3, 1fr);
+                gap: clamp(10px, 2vw, 15px);
+            }
+            
+            .game-area {
+                height: clamp(400px, 55vh, 550px);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .top-controls {
+                padding: clamp(8px, 1.5vw, 15px);
+                gap: clamp(8px, 1.5vw, 12px);
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: clamp(8px, 1.5vw, 12px);
+            }
+            
+            .game-area {
+                height: clamp(350px, 50vh, 450px);
+            }
+            
+            .stat-item {
+                padding: clamp(8px, 1.5vw, 12px);
+            }
+            
+            .rules-content {
+                padding: clamp(15px, 3vw, 25px);
+                margin: 10px;
+            }
+            
+            .chart-container {
+                max-width: 280px; /* Smaller max width for chart */
+            }
+        }
+
+        @media (max-width: 600px) {
+            .top-controls {
+                flex-wrap: wrap;
+                justify-content: center;
+                text-align: center;
+            }
+            
+            .rules-button {
+                order: 1;
+            }
+            
+            .score-display {
+                order: 2;
+            }
+            
+            .title {
+                order: 3;
+                width: 100%;
+                margin-top: 8px;
+            }
+            
+            .stats-panel {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .controls {
+                gap: clamp(15px, 3vw, 25px);
+            }
+            .top-controls .control-group {
+                order: 4;
+                width: 100%;
+                justify-content: center;
+                margin-top: 8px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .stats-panel {
+                grid-template-columns: 1fr;
+                gap: clamp(5px, 1vw, 8px);
+            }
+            
+            .game-area {
+                height: clamp(280px, 40vh, 350px);
+            }
+            
+            .item {
+                font-size: clamp(10px, 2vw, 14px);
+                padding: clamp(3px, 0.8vw, 6px) clamp(6px, 1.2vw, 10px);
+            }
+            
+            .train {
+                width: clamp(40px, 8vw, 60px); /* Smaller train/mascot */
+                height: clamp(40px, 8vw, 60px);
+            }
+            
+            .chart-container {
+                max-width: 200px; /* Even smaller max width for chart on tiny screens */
+            }
+        }
+
+        @media (max-width: 360px) {
+            .top-controls {
+                padding: clamp(5px, 1vw, 10px);
+            }
+            
+            .game-wrapper {
+                margin: clamp(3px, 0.8vw, 8px);
+                padding: clamp(5px, 1vw, 10px);
+            }
+            
+            .controls {
+                padding: clamp(8px, 1.5vw, 15px);
+                gap: clamp(10px, 2vw, 20px);
+            }
+            
+            .control-btn {
+                width: clamp(40px, 8vw, 60px);
+                height: clamp(40px, 8vw, 60px);
+                font-size: clamp(16px, 3vw, 24px);
+            }
+            .mute-button, .pause-button {
+                width: clamp(30px, 6vw, 45px);
+                height: clamp(30px, 6vw, 45px);
+                font-size: clamp(12px, 2vw, 18px);
+            }
+        }
+
+        /* Landscape orientation for mobile */
+        @media (max-height: 600px) and (orientation: landscape) {
+            .game-wrapper {
+                flex-direction: row;
+            }
+            
+            .stats-panel {
+                flex: 0 0 clamp(150px, 20vw, 200px);
+                display: flex;
+                flex-direction: column;
+                gap: clamp(4px, 0.8vw, 8px);
+                order: 1;
+            }
+            
+            .game-area {
+                order: 2;
+                height: clamp(250px, 60vh, 350px);
+            }
+            
+            .stat-item {
+                padding: clamp(4px, 0.8vw, 8px);
+            }
+            
+            .stat-label {
+                font-size: clamp(10px, 1.5vw, 14px);
+            }
+            
+            .stat-value {
+                font-size: clamp(12px, 2vw, 16px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="top-controls">
+        <button class="rules-button" onclick="showRules()" aria-label="顯示遊戲規則">
+            <i class="fas fa-circle-info"></i>
+        </button>
+        <h1 class="title">星際師速列車：絕地教師挑戰</h1>
+        <div class="control-group">
+            <div class="score-display" aria-live="polite">
+                學年進度：第 <span id="weekDisplay">1</span> 週
+            </div>
+            <button class="mute-button" id="muteButton" aria-label="切換靜音">
+                <i class="fas fa-volume-up"></i>
+            </button>
+            <button class="pause-button" id="pauseButton" aria-label="暫停遊戲">
+                <i class="fas fa-pause"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="main-container" role="main">
+        <div class="stats-section">
+            <div class="stats-grid">
+                <div class="stat-item elegance">
+                    <div class="stat-label">優雅值 (Elegance)</div>
+                    <div class="stat-value"><span id="eleganceValue">50</span>%</div>
+                    <div class="stat-bar">
+                        <div class="stat-fill" id="eleganceFill" style="width: 50%"></div>
+                    </div>
+                </div>
+                <div class="stat-item achievement">
+                    <div class="stat-label">成就值 (Achievement)</div>
+                    <div class="stat-value"><span id="achievementValue">50</span>%</div>
+                    <div class="stat-bar">
+                        <div class="stat-fill" id="achievementFill" style="width: 50%"></div>
+                    </div>
+                </div>
+                <div class="stat-item innovation">
+                    <div class="stat-label">創新值 (Innovation)</div>
+                    <div class="stat-value"><span id="innovationValue">50</span>%</div>
+                    <div class="stat-bar">
+                        <div class="stat-fill" id="innovationFill" style="width: 50%"></div>
+                    </div>
+                </div>
+                <div class="stat-item health">
+                    <div class="stat-label">健康值 (Health)</div>
+                    <div class="stat-value"><span id="healthValue">50</span>%</div>
+                    <div class="stat-bar">
+                        <div class="stat-fill" id="healthFill" style="width: 50%"></div>
+                    </div>
+                </div>
+                <div class="stat-item happiness">
+                    <div class="stat-label">快樂值 (Happiness)</div>
+                    <div class="stat-value"><span id="happinessValue">50</span>%</div>
+                    <div class="stat-bar">
+                        <div class="stat-fill" id="happinessFill" style="width: 50%"></div>
+                    </div>
+                </div>
+                <div class="stat-item passion">
+                    <div class="stat-label">熱情值 (Passion)</div>
+                    <div class="stat-value"><span id="passionValue">50</span>%</div>
+                    <div class="stat-bar">
+                        <div class="stat-fill" id="passionFill" style="width: 50%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="game-wrapper">
+            <div class="game-area" id="gameArea">
+                <div class="tracks">
+                    <div class="track"></div>
+                    <div class="track"></div>
+                    <div class="track"></div>
+                </div>
+                <div class="train" id="train">
+                    <!-- 吉祥物圖片作為遊戲主角 -->
+                    <img src="image/LiyuChillGuy.svg" alt="LiyuChillGuy Mascot" onerror="this.style.display='none'; console.log('Mascot image failed to load');">
+                </div>
+
+                <div class="game-over" id="gameOver">
+                    <h2>模範教師誕生！</h2>
+                    <div class="chart-container">
+                        <canvas id="finalStatsChart"></canvas>
+                    </div>
+                    <input type="text" class="name-input" id="teacherName" placeholder="輸入您的教師姓名" aria-label="輸入教師姓名">
+                    <div id="finalMessage" style="color: var(--star-neon-green); text-align: center; font-size: clamp(14px, 2.5vw, 18px);"></div>
+                    <button class="restart-btn" onclick="restartGame()" aria-label="重新開始挑戰">重新開始挑戰</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="control-btn" id="leftBtn" aria-label="向左移動">
+            <i class="fas fa-arrow-left"></i>
+        </button>
+        <button class="control-btn" id="rightBtn" aria-label="向右移動">
+            <i class="fas fa-arrow-right"></i>
+        </button>
+    </div>
+
+    <!-- Quick Start Overlay -->
+    <div class="quick-start-overlay" id="quickStartOverlay">
+        <div class="quick-start-content">
+            <h3>歡迎來到星際師速列車！</h3>
+            <p>您的任務是成為一名絕地教師，在學年中保持六項絕地屬性的平衡！</p>
+            <ul>
+                <li>使用 <span class="highlight">A/D 鍵</span> 或 <span class="highlight">左右箭頭鍵</span> 來移動您的吉祥物。</li>
+                <li>收集 <span style="color: var(--star-neon-green); font-weight: bold;">綠色光明面物品</span> 來提升屬性。</li>
+                <li>避開 <span style="color: var(--star-neon-red); font-weight: bold;">紅色黑暗面物品</span>，它們會降低屬性。</li>
+                <li><span style="color: var(--star-neon-yellow); font-weight: bold;">黃色特殊物品</span> 會給予特殊增益或減益！</li>
+                <li>注意 <span style="color: var(--star-neon-red); font-weight: bold;">健康、快樂、熱情值</span>，任何一個歸零都會挑戰失敗！</li>
+            </ul>
+            <p>點擊 <span class="highlight">i 鍵</span> 或左上角按鈕隨時查看詳細規則。</p>
+            <button class="quick-start-button" onclick="hideQuickStart()" aria-label="開始遊戲">開始絕地教師挑戰！</button>
+        </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div class="pause-overlay" id="pauseOverlay" style="display: none;">
+        <div class="pause-content">
+            <h3>遊戲已暫停</h3>
+            <p>神力正在沉睡... 請稍作休息。</p>
+            <button class="resume-button" onclick="togglePause()" aria-label="繼續遊戲">
+                <i class="fas fa-play"></i> 繼續遊戲
+            </button>
+        </div>
+    </div>
+
+    <div class="rules-overlay" id="rulesOverlay">
+        <div class="rules-content">
+            <button class="close-rules" onclick="hideRules()" aria-label="關閉規則">
+                <i class="fas fa-times"></i>
+            </button>
+            <h3>🌟 遊戲操作</h3>
+            <p>使用 <span style="color: var(--star-neon-yellow);">A/D 鍵</span> 或 <span style="color: var(--star-neon-yellow);">左右箭頭鍵</span> 控制吉祥物飛梭在三條軌道間移動</p>
+            <p>點擊底部的 <span style="color: var(--star-neon-blue);">藍色箭頭按鈕</span> 也可以控制移動</p>
+            <p>點擊右上角 <span style="color: var(--star-neon-blue);">播放/暫停按鈕</span> 或按 <span style="color: var(--star-neon-yellow);">P 鍵</span> 暫停/繼續遊戲</p>
+            <p>點擊右上角 <span style="color: var(--star-neon-blue);">音量按鈕</span> 或按 <span style="color: var(--star-neon-yellow);">M 鍵</span> 切換靜音</p>
+            
+            <h3>⚡ 六大絕地屬性</h3>
+            <ul>
+                <li><span style="color: var(--star-neon-purple);">優雅值</span>：教學風範與絕地形象</li>
+                <li><span style="color: var(--star-neon-yellow);">成就值</span>：任務成果與絕地榮譽</li>
+                <li><span style="color: var(--star-neon-green);">創新值</span>：策略靈活性與原力運用</li>
+                <li><span style="color: var(--star-neon-red);">健康值</span>：身體與精神的原力平衡 (歸零遊戲結束)</li>
+                <li><span style="color: var(--star-neon-green);">快樂值</span>：任務滿意度與絕地心境 (歸零遊戲結束)</li>
+                <li><span style="color: var(--star-neon-purple);">熱情值</span>：對原力教導事業的投入 (歸零遊戲結束)</li>
+            </ul>
+
+            <h3>🌟 光明面物品 (+15點)</h3>
+            <p style="color: var(--star-neon-green);">收集這些綠色物品來提升屬性：</p>
+            <ul id="goodItemsList">
+                <!-- 由JS動態生成 -->
+            </ul>
+
+            <h3>⚠️ 黑暗面物品 (-10點)</h3>
+            <p style="color: var(--star-neon-red);">避開這些紅色物品：</p>
+            <ul id="badItemsList">
+                <!-- 由JS動態生成 -->
+            </ul>
+
+            <h3>✨ 特殊物品 (黃色)</h3>
+            <p style="color: var(--star-neon-yellow);">它們會帶來短暫的增益或減益效果！</p>
+            <ul id="specialItemsList">
+                <!-- 由JS動態生成 -->
+            </ul>
+
+            <h3>🎯 勝利條件</h3>
+            <p>在 <span style="color: var(--star-neon-red);">健康值、快樂值、熱情值</span> 任一歸零前，盡可能維持平衡並完成一學年任務52週！</p>
+            <p>隨著學年進度，遊戲難度會增加，<span style="color: var(--star-neon-red);">壓力事件</span> 會隨機降低屬性值，甚至觸發特殊狀況。</p>
+        </div>
+    </div>
+
+    <div class="copyright">
+        Copyright © Liyuchiutiger Gongminshen
+    </div>
+
+    <script>
+        const INITIAL_STAT_VALUE = 50; // 所有數值從50%開始
+
+        const gameState = {
+            week: 1,
+            trainPosition: 1, // 0, 1, 2 for three tracks
+            stats: {
+                elegance: INITIAL_STAT_VALUE,
+                achievement: INITIAL_STAT_VALUE,
+                innovation: INITIAL_STAT_VALUE,
+                health: INITIAL_STAT_VALUE,
+                happiness: INITIAL_STAT_VALUE,
+                passion: INITIAL_STAT_VALUE
+            },
+            items: [],
+            gameRunning: false,
+            isPaused: false,
+            gameSpeed: 1,
+            itemSpawnRate: 0.02,
+            lastStressTime: 0,
+            activeEffects: {
+                speed_boost: { active: false, duration: 0, timer: null, originalSpeed: 1 },
+                invincibility: { active: false, duration: 0, timer: null },
+                reverse_controls: { active: false, duration: 0, timer: null }
+                // Add more effects as needed
+            },
+            isMuted: false,
+            animationFrameId: null, // To store the requestAnimationFrame ID
+            weekTimeoutId: null,
+            stressTimeoutId: null
+        };
+
+        // --- Audio Setup ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const sfxGain = audioCtx.createGain();
+        sfxGain.connect(audioCtx.destination);
+        const bgmGain = audioCtx.createGain();
+        bgmGain.connect(audioCtx.destination);
+
+        const audioBuffers = {};
+
+        async function loadSound(url, name) {
+            try {
+                const response = await fetch(url);
+                const arrayBuffer = await response.arrayBuffer();
+                audioBuffers[name] = await audioCtx.decodeAudioData(arrayBuffer);
+            } catch (error) {
+                console.error(`Error loading sound ${name} from ${url}:`, error);
+            }
+        }
+
+        function playBGM() {
+            if (!audioBuffers.bgm || gameState.isMuted) return;
+            
+            const source = audioCtx.createBufferSource();
+            source.buffer = audioBuffers.bgm;
+            source.connect(bgmGain);
+            source.loop = true;
+            source.start();
+        }
+
+        function playSFX(name) {
+            if (!audioBuffers[name] || gameState.isMuted) return;
+            
+            const source = audioCtx.createBufferSource();
+            source.buffer = audioBuffers[name];
+            source.connect(sfxGain);
+            source.start(0);
+        }
+
+        function toggleMute() {
+            gameState.isMuted = !gameState.isMuted;
+            sfxGain.gain.value = gameState.isMuted ? 0 : 1;
+            bgmGain.gain.value = gameState.isMuted ? 0 : 0.5; // BGM usually lower
+            const muteButton = document.getElementById('muteButton');
+            muteButton.innerHTML = gameState.isMuted ? '<i class="fas fa-volume-mute"></i>' : '<i class="fas fa-volume-up"></i>';
+            muteButton.setAttribute('aria-label', gameState.isMuted ? '取消靜音' : '切換靜音');
+
+            // If BGM was playing, stop and restart it to apply mute
+            if (!gameState.isMuted && !bgmPlaying) {
+                 // Restart BGM if it was supposed to play but stopped due to mute
+                 // A more robust solution might store the BGM source node
+            }
+        }
+
+        // Load all sounds on page load
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadSound('audio/bgm.mp3', 'bgm'); // Replace with your BGM path
+            await loadSound('audio/collect_good.mp3', 'good_item'); // Replace
+            await loadSound('audio/collect_bad.mp3', 'bad_item'); // Replace
+            await loadSound('audio/collect_special.mp3', 'special_item'); // Replace
+            await loadSound('audio/game_over.mp3', 'game_over'); // Replace
+
+            // Start BGM once loaded and user interacts
+            // Autoplay policies require user interaction, so we'll start it after quick start
+            // playBGM(); // Don't call directly, wait for user interaction
+        });
+
+        // --- Game Data ---
+        // 加分物品 (Good Items)
+        const goodItemsData = [
+            { icon: '👔', name: '專業服儀', effects: [{ type: 'stat', stat: 'elegance', value: 15 }] },
+            { icon: '🗣️', name: '清晰口條', effects: [{ type: 'stat', stat: 'elegance', value: 15 }] },
+            { icon: '😄', name: '幽默互動', effects: [{ type: 'stat', stat: 'elegance', value: 15 }, { type: 'stat', stat: 'happiness', value: 5 }] }, // Multi-attribute
+            { icon: '💖', name: '親和力', effects: [{ type: 'stat', stat: 'elegance', value: 15 }] },
+            { icon: '🎓', name: '師生典範', effects: [{ type: 'stat', stat: 'elegance', value: 15 }, { type: 'stat', stat: 'achievement', value: 5 }] },
+
+            { icon: '📈', name: '學生進步', effects: [{ type: 'stat', stat: 'achievement', value: 15 }] },
+            { icon: '🏆', name: '競賽佳績', effects: [{ type: 'stat', stat: 'achievement', value: 15 }] },
+            { icon: '🏅', name: '傑出評鑑', effects: [{ type: 'stat', stat: 'achievement', value: 15 }, { type: 'stat', stat: 'elegance', value: 5 }] },
+            { icon: '🚀', name: '升學輔導', effects: [{ type: 'stat', stat: 'achievement', value: 15 }] },
+            { icon: '🌟', name: '榮譽表彰', effects: [{ type: 'stat', stat: 'achievement', value: 15 }, { type: 'stat', stat: 'passion', value: 5 }] },
+
+            { icon: '💻', name: '科技教學', effects: [{ type: 'stat', stat: 'innovation', value: 15 }] },
+            { icon: '🤝', name: '跨域合作', effects: [{ type: 'stat', stat: 'innovation', value: 15 }, { type: 'stat', stat: 'happiness', value: 5 }] },
+            { icon: '🎨', name: '主題課程', effects: [{ type: 'stat', stat: 'innovation', value: 15 }] },
+            { icon: '🔄', name: '彈性設計', effects: [{ type: 'stat', stat: 'innovation', value: 15 }] },
+            { icon: '💡', name: '教法創新', effects: [{ type: 'stat', stat: 'innovation', value: 15 }, { type: 'stat', stat: 'passion', value: 5 }] },
+
+            { icon: '🏃', name: '規律運動', effects: [{ type: 'stat', stat: 'health', value: 15 }] },
+            { icon: '😴', name: '充足睡眠', effects: [{ type: 'stat', stat: 'health', value: 15 }] },
+            { icon: '🍎', name: '健康飲食', effects: [{ type: 'stat', stat: 'health', value: 15 }] },
+            { icon: '🧘', name: '心靈放鬆', effects: [{ type: 'stat', stat: 'health', value: 15 }, { type: 'stat', stat: 'happiness', value: 10 }] },
+            { icon: '🧠', name: '壓力管理', effects: [{ type: 'stat', stat: 'health', value: 15 }] },
+
+            { icon: '😊', name: '學生笑顏', effects: [{ type: 'stat', stat: 'happiness', value: 15 }] },
+            { icon: '🤗', name: '同儕互助', effects: [{ type: 'stat', stat: 'happiness', value: 15 }, { type: 'stat', stat: 'health', value: 5 }] },
+            { icon: '👍', name: '家長肯定', effects: [{ type: 'stat', stat: 'happiness', value: 15 }] },
+            { icon: '✨', name: '自我成就', effects: [{ type: 'stat', stat: 'happiness', value: 15 }, { type: 'stat', stat: 'achievement', value: 5 }] },
+            { icon: '🌲', name: '戶外活動', effects: [{ type: 'stat', stat: 'happiness', value: 15 }, { type: 'stat', stat: 'health', value: 5 }] },
+
+            { icon: '📚', name: '專業進修', effects: [{ type: 'stat', stat: 'passion', value: 15 }] },
+            { icon: '💬', name: '經驗分享', effects: [{ type: 'stat', stat: 'passion', value: 15 }, { type: 'stat', stat: 'innovation', value: 5 }] },
+            { icon: '🧑‍🏫', name: '指導後輩', effects: [{ type: 'stat', stat: 'passion', value: 15 }] },
+            { icon: '👥', name: '活躍社群', effects: [{ type: 'stat', stat: 'passion', value: 15 }] },
+            { icon: '❤️', name: '熱愛教學', effects: [{ type: 'stat', stat: 'passion', value: 15 }, { type: 'stat', stat: 'happiness', value: 10 }] }
+        ];
+
+        // 減分物品 (Bad Items)
+        const badItemsData = [
+            { icon: '👕', name: '儀容不整', effects: [{ type: 'stat', stat: 'elegance', value: -10 }] },
+            { icon: '🤫', name: '語氣不當', effects: [{ type: 'stat', stat: 'elegance', value: -10 }] },
+            { icon: '😠', name: '教學嚴肅', effects: [{ type: 'stat', stat: 'elegance', value: -10 }, { type: 'stat', stat: 'happiness', value: -5 }] },
+            { icon: '🗣️', name: '溝通不良', effects: [{ type: 'stat', stat: 'elegance', value: -10 }] },
+            { icon: '⚖️', name: '衝突處理不佳', effects: [{ type: 'stat', stat: 'elegance', value: -10 }] },
+
+            { icon: '📉', name: '學生退步', effects: [{ type: 'stat', stat: 'achievement', value: -10 }] },
+            { icon: '👎', name: '評鑑不佳', effects: [{ type: 'stat', stat: 'achievement', value: -10 }] },
+            { icon: '📉', name: '招生困境', effects: [{ type: 'stat', stat: 'achievement', value: -10 }] },
+            { icon: '🏃', name: '學生流失', effects: [{ type: 'stat', stat: 'achievement', value: -10 }] },
+            { icon: '📞', name: '家長抱怨', effects: [{ type: 'stat', stat: 'achievement', value: -10 }, { type: 'stat', stat: 'happiness', value: -5 }] },
+
+            { icon: '📜', name: '死板教條', effects: [{ type: 'stat', stat: 'innovation', value: -10 }] },
+            { icon: '🚶', name: '因循守舊', effects: [{ type: 'stat', stat: 'innovation', value: -10 }] },
+            { icon: '🚫', name: '拒絕新知', effects: [{ type: 'stat', stat: 'innovation', value: -10 }] },
+            { icon: '⚙️', name: '僵化課程', effects: [{ type: 'stat', stat: 'innovation', value: -10 }] },
+            { icon: '🕰️', name: '教材過時', effects: [{ type: 'stat', stat: 'innovation', value: -10 }, { type: 'stat', stat: 'passion', value: -5 }] },
+
+            { icon: '⏰', name: '長工時', effects: [{ type: 'stat', stat: 'health', value: -10 }] },
+            { icon: '🌙', name: '熬夜加班', effects: [{ type: 'stat', stat: 'health', value: -10 }, { type: 'stat', stat: 'happiness', value: -5 }] },
+            { icon: '🍔', name: '飲食不均', effects: [{ type: 'stat', stat: 'health', value: -10 }] },
+            { icon: '😫', name: '身心俱疲', effects: [{ type: 'stat', stat: 'health', value: -10 }, { type: 'stat', stat: 'passion', value: -5 }] },
+            { icon: '🤧', name: '小病不斷', effects: [{ type: 'stat', stat: 'health', value: -10 }] },
+
+            { icon: '😤', name: '學生衝突', effects: [{ type: 'stat', stat: 'happiness', value: -10 }] },
+            { icon: '🗣️', name: '同事摩擦', effects: [{ type: 'stat', stat: 'happiness', value: -10 }] },
+            { icon: '😠', name: '家長不滿', effects: [{ type: 'stat', stat: 'happiness', value: -10 }] },
+            { icon: '❓', name: '自我懷疑', effects: [{ type: 'stat', stat: 'happiness', value: -10 }, { type: 'stat', stat: 'achievement', value: -5 }] },
+            { icon: '📄', name: '行政壓力', effects: [{ type: 'stat', stat: 'happiness', value: -10 }, { type: 'stat', stat: 'health', value: -5 }] },
+
+            { icon: '😩', name: '職業倦怠', effects: [{ type: 'stat', stat: 'passion', value: -10 }] },
+            { icon: '📊', name: '升學壓力', effects: [{ type: 'stat', stat: 'passion', value: -10 }] },
+            { icon: '💸', name: '薪資不公', effects: [{ type: 'stat', stat: 'passion', value: -10 }] },
+            { icon: '🤯', name: '教改疲乏', effects: [{ type: 'stat', stat: 'passion', value: -10 }, { type: 'stat', stat: 'innovation', value: -5 }] },
+            { icon: '📉', name: '動力消退', effects: [{ type: 'stat', stat: 'passion', value: -10 }] }
+        ];
+        
+        // 特殊物品 (Special Items)
+        const specialItemsData = [
+            { icon: '⚡', name: '速度提升', effects: [{ type: 'speed_boost', duration: 5000 }], class: 'special-item' },
+            { icon: '🛡️', name: '原力護盾', effects: [{ type: 'invincibility', duration: 7000 }], class: 'special-item' },
+            { icon: '🐌', name: '緩速力場', effects: [{ type: 'speed_boost', duration: 5000, value: 0.5 }], class: 'special-item' }, // Value < 1 for slow down
+            { icon: '😵', name: '混亂原力', effects: [{ type: 'reverse_controls', duration: 3000 }], class: 'special-item' }
+        ];
+
+        const stressEventsData = [
+            { message: '行政會議超時，熱情值下降！', effects: [{ stat: 'passion', value: -5 }] },
+            { message: '學生考差，快樂值下降！', effects: [{ stat: 'happiness', value: -5 }] },
+            { message: '報告截止將近，健康值下降！', effects: [{ stat: 'health', value: -7 }] },
+            { message: '課程進度落後，成就值下降！', effects: [{ stat: 'achievement', value: -5 }] },
+            { message: '新教案被質疑，創新值下降！', effects: [{ stat: 'innovation', value: -5 }] },
+            { message: '家長突襲檢查，優雅值下降！', effects: [{ stat: 'elegance', value: -5 }] },
+            { message: '電腦系統故障，創新值與熱情值下降！', effects: [{ stat: 'innovation', value: -5 }, { stat: 'passion', value: -5 }] }
+        ];
+
+        function startGame() {
+            if (gameState.animationFrameId) {
+                cancelAnimationFrame(gameState.animationFrameId);
+            }
+            clearTimeout(gameState.weekTimeoutId);
+            clearTimeout(gameState.stressTimeoutId);
+
+            gameState.gameRunning = true;
+            gameState.isPaused = false;
+            document.getElementById('pauseButton').innerHTML = '<i class="fas fa-pause"></i>';
+            document.getElementById('pauseButton').setAttribute('aria-label', '暫停遊戲');
+            document.getElementById('pauseOverlay').style.display = 'none';
+
+            playBGM(); // Start BGM after user initiates game
+
+            gameLoop();
+            weekTimer();
+            stressTimer();
+            populateRulesList(); // 遊戲開始時載入規則列表
+        }
+
+        function togglePause() {
+            gameState.isPaused = !gameState.isPaused;
+            const pauseButton = document.getElementById('pauseButton');
+            const pauseOverlay = document.getElementById('pauseOverlay');
+            
+            if (gameState.isPaused) {
+                cancelAnimationFrame(gameState.animationFrameId);
+                clearTimeout(gameState.weekTimeoutId);
+                clearTimeout(gameState.stressTimeoutId);
+                pauseButton.innerHTML = '<i class="fas fa-play"></i>';
+                pauseButton.setAttribute('aria-label', '繼續遊戲');
+                pauseOverlay.style.display = 'flex';
+                sfxGain.gain.value = 0; // Mute SFX when paused
+                bgmGain.gain.value = 0; // Mute BGM when paused
+            } else {
+                pauseButton.innerHTML = '<i class="fas fa-pause"></i>';
+                pauseButton.setAttribute('aria-label', '暫停遊戲');
+                pauseOverlay.style.display = 'none';
+                if (!gameState.isMuted) {
+                    sfxGain.gain.value = 1; // Restore SFX volume
+                    bgmGain.gain.value = 0.5; // Restore BGM volume
+                }
+                gameLoop();
+                weekTimer();
+                stressTimer();
+            }
+        }
+
+        function gameLoop() {
+            if (!gameState.gameRunning || gameState.isPaused) {
+                return;
+            }
+
+            // Move existing items
+            gameState.items.forEach((item, index) => {
+                item.y += 2 * gameState.gameSpeed * (gameState.activeEffects.speed_boost.active ? gameState.activeEffects.speed_boost.value : 1);
+                item.element.style.top = item.y + 'px';
+
+                // Check collision (adjust Y-axis range for mascot size if needed)
+                const train = document.getElementById('train');
+                const trainRect = train.getBoundingClientRect();
+                const itemRect = item.element.getBoundingClientRect();
+
+                // Simple collision check: if item is visually overlapping with train
+                if (
+                    item.track === gameState.trainPosition &&
+                    itemRect.bottom > trainRect.top + 10 && // Item's bottom is past train's top
+                    itemRect.top < trainRect.bottom - 10    // Item's top is before train's bottom
+                ) {
+                    collectItem(item, index);
+                }
+
+                // Remove items that are off screen (adjust to gameArea height)
+                const gameAreaHeight = document.getElementById('gameArea').offsetHeight;
+                if (item.y > gameAreaHeight + 50) { // +50 to ensure it's completely out
+                    item.element.remove();
+                    gameState.items.splice(index, 1);
+                }
+            });
+
+            // Spawn new items
+            if (Math.random() < gameState.itemSpawnRate * gameState.gameSpeed) {
+                spawnItem();
+            }
+
+            // Check game over conditions
+            if (gameState.stats.health <= 0 || gameState.stats.happiness <= 0 || gameState.stats.passion <= 0 || gameState.week >= 52) {
+                endGame();
+                return;
+            }
+
+            gameState.animationFrameId = requestAnimationFrame(gameLoop);
+        }
+
+        function spawnItem() {
+            const track = Math.floor(Math.random() * 3);
+            const itemTypeRoll = Math.random();
+            let itemList, itemClass, itemCategory;
+
+            if (itemTypeRoll < (0.2 + gameState.week * 0.005)) { // increasing bad item chance
+                itemList = badItemsData;
+                itemClass = 'bad-item';
+                itemCategory = 'bad';
+            } else if (itemTypeRoll < 0.2 + (0.05 + gameState.week * 0.002)) { // small chance for special items
+                itemList = specialItemsData;
+                itemClass = 'special-item';
+                itemCategory = 'special';
+            }
+             else {
+                itemList = goodItemsData;
+                itemClass = 'good-item';
+                itemCategory = 'good';
+            }
+            
+            const itemData = itemList[Math.floor(Math.random() * itemList.length)];
+
+            const item = {
+                track: track,
+                y: -50,
+                itemCategory: itemCategory, // 'good', 'bad', 'special'
+                data: itemData,
+                element: createItemElement(itemData, itemClass, track)
+            };
+
+            gameState.items.push(item);
+            document.getElementById('gameArea').appendChild(item.element);
+        }
+
+        function createItemElement(itemData, itemClass, track) {
+            const element = document.createElement('div');
+            element.className = `item ${itemClass}`;
+            element.innerHTML = `${itemData.icon} ${itemData.name}`;
+            element.style.left = `${16.66 + track * 33.33}%`;
+            element.style.transform = 'translateX(-50%)';
+            return element;
+        }
+
+        function collectItem(item, index) {
+            // Apply collision feedback to train
+            const train = document.getElementById('train');
+            train.classList.add('flash');
+            setTimeout(() => train.classList.remove('flash'), 300);
+
+            let messageText = '';
+            let messageColor = '';
+            let sfxName = '';
+
+            if (gameState.activeEffects.invincibility.active && item.itemCategory === 'bad') {
+                messageText = `🛡️ 免疫傷害！ (${item.data.name})`;
+                messageColor = 'var(--star-neon-yellow)';
+                sfxName = 'good_item'; // Play a neutral/good sound as no damage
+            } else {
+                item.data.effects.forEach(effect => {
+                    if (effect.type === 'stat') {
+                        gameState.stats[effect.stat] = Math.max(0, Math.min(100, gameState.stats[effect.stat] + effect.value));
+                        messageText += `${effect.value > 0 ? '+' : ''}${effect.value} ${effect.value > 0 ? '✨' : '💥'} ${getStatLabel(effect.stat)}\n`;
+                    } else if (effect.type === 'speed_boost') {
+                        applyEffect('speed_boost', effect.duration, effect.value || 2); // Default 2x speed
+                        messageText = `${effect.value && effect.value < 1 ? '🐌 緩速' : '⚡ 提速'} ${effect.duration / 1000}s`;
+                        messageColor = 'var(--star-neon-yellow)';
+                    } else if (effect.type === 'invincibility') {
+                        applyEffect('invincibility', effect.duration);
+                        messageText = `🛡️ 無敵護盾 ${effect.duration / 1000}s`;
+                        messageColor = 'var(--star-neon-yellow)';
+                    } else if (effect.type === 'reverse_controls') {
+                        applyEffect('reverse_controls', effect.duration);
+                        messageText = `😵 左右反轉 ${effect.duration / 1000}s`;
+                        messageColor = 'var(--star-neon-red)';
+                    }
+                    // Add more special effect handling here
+                });
+
+                if (item.itemCategory === 'good') {
+                    messageColor = 'var(--star-neon-green)';
+                    sfxName = 'good_item';
+                } else if (item.itemCategory === 'bad') {
+                    messageColor = 'var(--star-neon-red)';
+                    sfxName = 'bad_item';
+                } else if (item.itemCategory === 'special') {
+                    messageColor = 'var(--star-neon-yellow)';
+                    sfxName = 'special_item';
+                }
+            }
+
+
+            // Create floating text at item's current position
+            const itemElement = item.element;
+            const gameArea = document.getElementById('gameArea');
+            const gameAreaRect = gameArea.getBoundingClientRect();
+            const itemRect = itemElement.getBoundingClientRect();
+
+            // Calculate position relative to gameArea
+            const floatingTextX = itemRect.left - gameAreaRect.left;
+            const floatingTextY = itemRect.top - gameAreaRect.top;
+
+
+            createFloatingText(floatingTextX, floatingTextY, messageText.trim(), messageColor);
+            playSFX(sfxName);
+
+            // Remove item
+            item.element.remove();
+            gameState.items.splice(index, 1);
+
+            updateStatsDisplay();
+        }
+
+        function applyEffect(effectName, duration, value = null) {
+            const effect = gameState.activeEffects[effectName];
+            if (effect.timer) clearTimeout(effect.timer); // Clear existing timer if new one overrides
+
+            effect.active = true;
+            effect.duration = duration;
+            if (value !== null) effect.value = value;
+
+            // Specific logic for effects
+            if (effectName === 'speed_boost') {
+                // Game speed is handled directly in gameLoop now, item speed.
+                // If it affected train speed, would need to store original.
+                // For now, it affects item fall speed, which is simple.
+            } else if (effectName === 'reverse_controls') {
+                // No direct change, will check `gameState.activeEffects.reverse_controls.active` in event listener.
+            }
+
+            effect.timer = setTimeout(() => {
+                effect.active = false;
+                effect.duration = 0;
+                effect.value = null; // Reset value
+                createFloatingText(document.getElementById('train').offsetLeft, 
+                                   document.getElementById('train').offsetTop, 
+                                   `效果結束: ${getEffectLabel(effectName)}`, 
+                                   '#FFFFFF');
+            }, duration);
+        }
+
+        function getEffectLabel(effectName) {
+            switch (effectName) {
+                case 'speed_boost': return '速度提升';
+                case 'invincibility': return '無敵護盾';
+                case 'reverse_controls': return '混亂原力';
+                default: return effectName;
+            }
+        }
+
+
+        function createFloatingText(x, y, text, color) {
+            const floatingText = document.createElement('div');
+            floatingText.className = 'floating-text';
+            floatingText.textContent = text;
+            floatingText.style.left = x + 'px';
+            floatingText.style.top = y + 'px';
+            floatingText.style.color = color;
+            floatingText.style.textShadow = `0 0 15px ${color}`;
+            
+            document.getElementById('gameArea').appendChild(floatingText);
+            
+            setTimeout(() => {
+                if (floatingText.parentNode) {
+                    floatingText.parentNode.removeChild(floatingText);
+                }
+            }, 1500);
+        }
+
+        function updateStatsDisplay() {
+            Object.keys(gameState.stats).forEach(stat => {
+                const value = gameState.stats[stat];
+                document.getElementById(`${stat}Value`).textContent = Math.round(value);
+                document.getElementById(`${stat}Fill`).style.width = value + '%';
+            });
+        }
+
+        function weekTimer() {
+            if (!gameState.gameRunning || gameState.isPaused) return;
+            
+            gameState.weekTimeoutId = setTimeout(() => {
+                gameState.week++;
+                document.getElementById('weekDisplay').textContent = gameState.week;
+                gameState.gameSpeed = 1 + (gameState.week - 1) * 0.05;
+                gameState.itemSpawnRate = 0.02 + (gameState.week - 1) * 0.001;
+                
+                updateGameBackground(); // Change background every week
+
+                if (gameState.week < 52) {
+                    weekTimer();
+                } else {
+                    endGame(); // Ensure game ends at week 52 if not already
+                }
+            }, 2000); // Adjust week duration as needed
+        }
+
+        function stressTimer() {
+            if (!gameState.gameRunning || gameState.isPaused) return;
+            
+            gameState.stressTimeoutId = setTimeout(() => {
+                // Random stress events
+                if (Math.random() < 0.3 + gameState.week * 0.01) {
+                    const event = stressEventsData[Math.floor(Math.random() * stressEventsData.length)];
+                    
+                    event.effects.forEach(effect => {
+                        gameState.stats[effect.stat] = Math.max(0, gameState.stats[effect.stat] + effect.value); // value is negative
+                    });
+                    
+                    // Spawn floating text for stress near the top of the game area
+                    createFloatingText(
+                        (document.getElementById('gameArea').offsetWidth / 2) + (Math.random() * 100 - 50),
+                        50 + (Math.random() * 50 - 25),
+                        `${event.message}`, 
+                        'var(--star-neon-red)'
+                    );
+                    
+                    updateStatsDisplay();
+                }
+                
+                stressTimer();
+            }, 3000 + Math.random() * 2000); // Stress can happen every 3-5 seconds
+        }
+
+        function getStatLabel(statName) {
+            const labels = {
+                elegance: '優雅值',
+                achievement: '成就值',
+                innovation: '創新值',
+                health: '健康值',
+                happiness: '快樂值',
+                passion: '熱情值'
+            };
+            return labels[statName] || statName;
+        }
+
+        function moveTrain(direction) {
+            if (!gameState.gameRunning || gameState.isPaused) return;
+            
+            let currentPosition = gameState.trainPosition;
+
+            // Apply reverse controls effect
+            const moveDirection = gameState.activeEffects.reverse_controls.active ? 
+                                  (direction === 'left' ? 'right' : 'left') : 
+                                  direction;
+
+            if (moveDirection === 'left' && currentPosition > 0) {
+                currentPosition--;
+            } else if (moveDirection === 'right' && currentPosition < 2) {
+                currentPosition++;
+            }
+            gameState.trainPosition = currentPosition; // Update gameState after potential reversal
+            
+            const train = document.getElementById('train');
+            train.style.left = `${16.66 + gameState.trainPosition * 33.33}%`;
+        }
+
+        const backgroundColors = [
+            '#0a0a0a', '#16213e', '#21214a', '#2a2a5e', '#3a3a6e', '#4a4a7e'
+        ];
+        function updateGameBackground() {
+            const gameArea = document.getElementById('gameArea');
+            const colorIndex = Math.floor((gameState.week - 1) / 8) % backgroundColors.length; // Change every 8 weeks
+            const nextColor = backgroundColors[colorIndex];
+            
+            gameArea.style.background = `radial-gradient(circle at 50% 50%, rgba(0, 255, 255, 0.1) 0%, transparent 50%), linear-gradient(180deg, ${nextColor} 0%, ${darkenColor(nextColor, 20)} 50%, ${nextColor} 100%)`;
+        }
+
+        function darkenColor(hex, percent) {
+            // Helper function to darken a hex color
+            const f=parseInt(hex.slice(1),16),t=percent<0?0:255,p=percent<0?percent*-1:percent,R=f>>16,G=(f>>8)&0x00FF,B=f&0x0000FF;
+            return "#"+(0x1000000+(Math.round((t-R)*p)+R)*0x10000+(Math.round((t-G)*p)+G)*0x100+(Math.round((t-B)*p)+B)).toString(16).slice(1);
+        }
+
+        function endGame() {
+            gameState.gameRunning = false;
+            cancelAnimationFrame(gameState.animationFrameId);
+            clearTimeout(gameState.weekTimeoutId);
+            clearTimeout(gameState.stressTimeoutId);
+            
+            // Clear items
+            gameState.items.forEach(item => item.element.remove());
+            gameState.items = [];
+            
+            // Show game over screen
+            document.getElementById('gameOver').style.display = 'flex';
+            playSFX('game_over');
+            bgmGain.gain.value = 0; // Mute BGM on game over
+            
+            // Calculate final message
+            const avgStats = Object.values(gameState.stats).reduce((a, b) => a + b, 0) / 6;
+            let message = '';
+            if (gameState.week >= 52 && (gameState.stats.health > 0 && gameState.stats.happiness > 0 && gameState.stats.passion > 0)) {
+                message = `恭喜您完成了本學年！您的最終成績：${avgStats.toFixed(1)}%。\n`;
+                if (avgStats >= 80) message += '🌟 模範教師！您是絕地大神級的教育者！';
+                else if (avgStats >= 60) message += '⭐ 優秀教師！您的教學充滿神力！';
+                else if (avgStats >= 40) message += '✨ 合格教師！繼續精進您的大神之道！';
+                else message += '💫 表現平平，神力等待您挖掘！';
+            } else {
+                 message = `挑戰失敗！您在第 ${gameState.week} 週力竭。\n`;
+                if (gameState.stats.health <= 0) message += '健康值歸零，請注意身心平衡！';
+                else if (gameState.stats.happiness <= 0) message += '快樂值歸零，保持良好心境！';
+                else if (gameState.stats.passion <= 0) message += '熱情值歸零，重燃教學之火！';
+                message += '\n下次會更好！神力與您同在！';
+            }
+            
+            document.getElementById('finalMessage').textContent = message;
+            
+            // Create radar chart
+            createRadarChart();
+        }
+
+        let myChart = null; // To store chart instance for destruction
+
+        function createRadarChart() {
+            const ctx = document.getElementById('finalStatsChart').getContext('2d');
+            
+            // Destroy existing chart if it exists
+            if (myChart) {
+                myChart.destroy();
+            }
+
+            myChart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['優雅值', '成就值', '創新值', '健康值', '快樂值', '熱情值'],
+                    datasets: [{
+                        label: '最終屬性',
+                        data: Object.values(gameState.stats),
+                        backgroundColor: 'rgba(0, 255, 255, 0.2)',
+                        borderColor: 'var(--star-neon-blue)',
+                        borderWidth: 2,
+                        pointBackgroundColor: 'var(--star-neon-yellow)',
+                        pointBorderColor: 'var(--star-neon-yellow)',
+                        pointRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                color: '#FFFFFF', /* 數值刻度調整為白色 */
+                                backdropColor: 'transparent',
+                                font: {
+                                    weight: 'bold' /* 數值刻度文字加粗 */
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(0, 255, 255, 0.3)'
+                            },
+                            angleLines: {
+                                color: 'rgba(0, 255, 255, 0.3)'
+                            },
+                            pointLabels: {
+                                color: '#FFFFFF', /* 屬性名稱文字調整為白色 */
+                                font: {
+                                    family: 'Orbitron',
+                                    size: 12,
+                                    weight: 'bold' /* 屬性名稱文字加粗 */
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+
+        function restartGame() {
+            // Reset game state
+            gameState.week = 1;
+            gameState.trainPosition = 1;
+            gameState.stats = {
+                elegance: INITIAL_STAT_VALUE,
+                achievement: INITIAL_STAT_VALUE,
+                innovation: INITIAL_STAT_VALUE,
+                health: INITIAL_STAT_VALUE,
+                happiness: INITIAL_STAT_VALUE,
+                passion: INITIAL_STAT_VALUE
+            };
+            gameState.items = [];
+            gameState.gameSpeed = 1;
+            gameState.itemSpawnRate = 0.02;
+            
+            // Reset UI
+            document.getElementById('weekDisplay').textContent = '1';
+            document.getElementById('gameOver').style.display = 'none';
+            document.getElementById('teacherName').value = '';
+            
+            // Reset train position
+            const train = document.getElementById('train');
+            train.style.left = '16.66%';
+            
+            updateStatsDisplay();
+            updateGameBackground(); // Reset background to initial state
+            startGame();
+        }
+
+        function showRules() {
+            if (gameState.gameRunning && !gameState.isPaused) {
+                togglePause(); // Pause game if running
+            }
+            document.getElementById('rulesOverlay').style.display = 'flex';
+        }
+
+        function hideRules() {
+            document.getElementById('rulesOverlay').style.display = 'none';
+            if (gameState.gameRunning && gameState.isPaused) {
+                togglePause(); // Resume game if it was paused to show rules
+            }
+        }
+
+        function showQuickStart() {
+            document.getElementById('quickStartOverlay').style.display = 'flex';
+        }
+
+        function hideQuickStart() {
+            document.getElementById('quickStartOverlay').style.display = 'none';
+            if (!gameState.gameRunning) { // Only start game if it hasn't started yet
+                startGame();
+            }
+        }
+
+        // 動態生成規則列表內容
+        function populateRulesList() {
+            const goodItemsList = document.getElementById('goodItemsList');
+            const badItemsList = document.getElementById('badItemsList');
+            const specialItemsList = document.getElementById('specialItemsList');
+
+            goodItemsList.innerHTML = '';
+            badItemsList.innerHTML = '';
+            specialItemsList.innerHTML = '';
+
+            const statLabels = {
+                elegance: '優雅值',
+                achievement: '成就值',
+                innovation: '創新值',
+                health: '健康值',
+                happiness: '快樂值',
+                passion: '熱情值'
+            };
+
+            // Helper to format effects
+            const formatEffects = (effects) => effects.map(effect => {
+                if (effect.type === 'stat') {
+                    return `${effect.value > 0 ? '+' : ''}${effect.value} ${statLabels[effect.stat]}`;
+                } else if (effect.type === 'speed_boost') {
+                    return `${effect.value && effect.value < 1 ? '減速' : '加速'} (${effect.duration / 1000}s)`;
+                } else if (effect.type === 'invincibility') {
+                    return `無敵 (${effect.duration / 1000}s)`;
+                } else if (effect.type === 'reverse_controls') {
+                    return `左右反轉 (${effect.duration / 1000}s)`;
+                }
+                return `${effect.type} (${effect.duration / 1000}s)`;
+            }).join(', ');
+
+            // Good Items
+            const goodStats = Object.keys(gameState.stats);
+            goodStats.forEach(statKey => {
+                const itemsForStat = goodItemsData.filter(item => item.effects.some(e => e.type === 'stat' && e.stat === statKey && e.value > 0));
+                if (itemsForStat.length > 0) {
+                    const statHeader = document.createElement('li');
+                    statHeader.innerHTML = `<span style="color: var(--star-neon-green); font-weight: bold;">${statLabels[statKey]}相關：</span>`;
+                    goodItemsList.appendChild(statHeader);
+
+                    itemsForStat.forEach(item => {
+                        const li = document.createElement('li');
+                        li.innerHTML = `${item.icon} ${item.name} <span style="font-size: 0.8em; opacity: 0.8;">(${formatEffects(item.effects)})</span>`;
+                        goodItemsList.appendChild(li);
+                    });
+                }
+            });
+
+            // Bad Items
+            badStats = Object.keys(gameState.stats);
+            badStats.forEach(statKey => {
+                const itemsForStat = badItemsData.filter(item => item.effects.some(e => e.type === 'stat' && e.stat === statKey && e.value < 0));
+                if (itemsForStat.length > 0) {
+                    const statHeader = document.createElement('li');
+                    statHeader.innerHTML = `<span style="color: var(--star-neon-red); font-weight: bold;">${statLabels[statKey]}相關：</span>`;
+                    badItemsList.appendChild(statHeader);
+
+                    itemsForStat.forEach(item => {
+                        const li = document.createElement('li');
+                        li.innerHTML = `${item.icon} ${item.name} <span style="font-size: 0.8em; opacity: 0.8;">(${formatEffects(item.effects)})</span>`;
+                        badItemsList.appendChild(li);
+                    });
+                }
+            });
+
+            // Special Items
+            specialItemsData.forEach(item => {
+                const li = document.createElement('li');
+                li.innerHTML = `${item.icon} ${item.name} <span style="font-size: 0.8em; opacity: 0.8;">(${formatEffects(item.effects)})</span>`;
+                specialItemsList.appendChild(li);
+            });
+        }
+
+
+        // Event listeners
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                moveTrain('left');
+            } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                moveTrain('right');
+            } else if (e.key === 'i' || e.key === 'I') {
+                showRules();
+            } else if (e.key === 'Escape') {
+                if (document.getElementById('rulesOverlay').style.display === 'flex') {
+                    hideRules();
+                } else if (document.getElementById('quickStartOverlay').style.display === 'flex') {
+                    // Do nothing or maybe hide quick start? For now, leave it.
+                } else if (gameState.gameRunning) {
+                    togglePause(); // Toggle pause if game is running and no other overlay
+                }
+            } else if (e.key === 'p' || e.key === 'P') {
+                if (gameState.gameRunning) {
+                    togglePause();
+                }
+            } else if (e.key === 'm' || e.key === 'M') {
+                toggleMute();
+            }
+        });
+
+        document.getElementById('leftBtn').addEventListener('click', () => moveTrain('left'));
+        document.getElementById('rightBtn').addEventListener('click', () => moveTrain('right'));
+        document.getElementById('muteButton').addEventListener('click', toggleMute);
+        document.getElementById('pauseButton').addEventListener('click', togglePause);
+
+        document.getElementById('teacherName').addEventListener('input', (e) => {
+            // This is just a placeholder; if you want to display the name on the chart,
+            // you'd need more complex chart manipulation or re-rendering.
+        });
+
+        // Close rules when clicking outside
+        document.getElementById('rulesOverlay').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('rulesOverlay')) {
+                hideRules();
+            }
+        });
+
+        // Initialize display and quick start
+        document.addEventListener('DOMContentLoaded', () => {
+            updateStatsDisplay();
+            updateGameBackground();
+            showQuickStart();
+        });
+    </script>
+</body>
+</html>
