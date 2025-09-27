@@ -3,39 +3,88 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>星際師速列車：絕地教師挑戰</title>
+    <title>星際師速列車：絕地神級教師挑戰</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Staatliches&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         /* New CSS for added features */
-        .mute-button, .pause-button {
-            width: clamp(35px, 7vw, 55px);
-            height: clamp(35px, 7vw, 55px);
+        /* Control buttons below title */
+        .game-header-controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: clamp(10px, 2vw, 15px);
+            background: rgba(26, 26, 46, 0.7); /* Slightly lighter background for separation */
+            backdrop-filter: blur(8px);
+            z-index: 99; /* Slightly lower than top-controls */
+            position: relative;
+            margin-top: -5px; /* Pull it up slightly to reduce gap with title */
+            border-bottom-left-radius: 12px;
+            border-bottom-right-radius: 12px;
+            box-shadow: 0 5px 20px rgba(0, 255, 255, 0.2);
+            gap: clamp(15px, 3vw, 30px);
+        }
+
+        .game-header-btn {
+            width: clamp(45px, 8vw, 60px);
+            height: clamp(45px, 8vw, 60px);
             border-radius: 50%;
-            background: linear-gradient(45deg, var(--star-neon-blue), #004444);
-            border: 2px solid var(--star-neon-blue);
-            color: var(--star-neon-blue);
-            font-size: clamp(14px, 2.5vw, 22px);
+            color: white;
+            font-size: clamp(18px, 3.5vw, 26px);
             cursor: pointer;
             transition: all 0.3s ease;
-            box-shadow: 0 0 15px var(--star-neon-blue);
-            margin-left: 10px;
             display: flex;
             align-items: center;
             justify-content: center;
         }
 
-        .mute-button:hover, .pause-button:hover {
+        .game-header-btn:hover {
             transform: scale(1.1);
-            box-shadow: 0 0 25px var(--star-neon-blue);
-        }
-        
-        .top-controls .control-group {
-            display: flex;
-            align-items: center;
+            filter: brightness(1.2);
         }
 
+        /* Specific colors for new control buttons */
+        .game-header-btn.rules-btn {
+            background: linear-gradient(45deg, var(--star-neon-green), #004400);
+            border: 2px solid var(--star-neon-green);
+            box-shadow: 0 0 15px var(--star-neon-green);
+        }
+        .game-header-btn.mute-btn {
+            background: linear-gradient(45deg, var(--star-neon-blue), #004444);
+            border: 2px solid var(--star-neon-blue);
+            box-shadow: 0 0 15px var(--star-neon-blue);
+        }
+        .game-header-btn.pause-btn {
+            background: linear-gradient(45deg, var(--star-neon-orange), var(--star-neon-red));
+            border: 2px solid var(--star-neon-orange);
+            box-shadow: 0 0 15px var(--star-neon-orange);
+        }
+        
+        /* Mascot images for overlays */
+        .overlay-mascot {
+            position: absolute; /* Position relative to its parent content box */
+            bottom: clamp(10px, 2vw, 20px);
+            left: clamp(10px, 2vw, 20px);
+            width: clamp(70px, 14vw, 120px); /* Slightly smaller for better fit */
+            height: auto;
+            filter: drop-shadow(0 0 15px var(--star-neon-yellow)); /* Prominent glow */
+            animation: mascotTremble 0.5s ease-in-out infinite alternate;
+            z-index: 10; /* Ensure mascot is above other content within overlay */
+        }
+
+        @keyframes mascotTremble {
+            0% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-2px) rotate(0.5deg); }
+            100% { transform: translateY(0) rotate(-0.5deg); }
+        }
+
+        /* Specific style for game over mascot, more prominent */
+        .game-over-content-box .overlay-mascot { /* Adjusted selector for new structure */
+            filter: drop-shadow(0 0 25px var(--star-neon-orange)) drop-shadow(0 0 10px rgba(255,255,255,0.5)) saturate(1.2);
+        }
+
+        /* Overlay styles (Quick Start, Pause) */
         .quick-start-overlay, .pause-overlay {
             position: fixed;
             top: 0;
@@ -50,31 +99,59 @@
             padding: 20px;
         }
 
-        .quick-start-content, .pause-content {
+        .quick-start-content, .pause-content, .game-over-content-box { /* Added .game-over-content-box here */
             background: linear-gradient(135deg, var(--dark-panel), #2a2a4e);
-            border: 3px solid var(--star-neon-yellow);
+            border: 3px solid var(--star-neon-yellow); /* default border for quick start/pause */
             border-radius: 15px;
             padding: clamp(20px, 4vw, 40px);
             max-width: clamp(300px, 80vw, 700px);
-            max-height: 80vh;
-            overflow-y: auto;
+            max-height: 90vh; /* Allow more height, let content define it naturally */
+            overflow-y: auto; /* Keep scroll if content truly overflows */
             box-shadow: 0 0 50px var(--star-neon-yellow);
             color: var(--star-neon-blue);
             text-align: center;
-            position: relative;
+            position: relative; /* For mascot positioning */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: clamp(10px, 2vh, 20px); /* Added gap for consistent spacing */
+        }
+        
+        /* Specific style for game over content box based on image */
+        .game-over-content-box {
+            border-color: var(--star-neon-orange);
+            box-shadow: 0 0 50px var(--star-neon-orange);
         }
 
-        .quick-start-content h3, .pause-content h3 {
+        .quick-start-content ul {
+            text-align: left; /* Align list items to left */
+            margin-left: 20px; /* Indent list */
+        }
+
+        .quick-start-content h3, .pause-content h3, .game-over-content-box h2 { /* Adjusted selector for h2 */
             color: var(--star-neon-green);
             font-family: 'Staatliches', cursive;
             font-size: clamp(20px, 4vw, 32px);
             margin-bottom: 15px;
             text-shadow: 0 0 15px var(--star-neon-green);
         }
-        .quick-start-content p, .quick-start-content ul, .pause-content p {
+        /* Game Over specific h2 styling */
+        .game-over-content-box h2 {
+            font-size: clamp(24px, 5vw, 48px); /* Larger as per image */
+            color: var(--star-neon-yellow); /* Yellow as per image */
+            text-shadow: 0 0 20px var(--star-neon-yellow);
+            margin-bottom: clamp(5px, 1vh, 10px); /* Adjust margin */
+        }
+
+        .quick-start-content p, .quick-start-content ul, .pause-content p, .game-over-content-box #finalMessage { /* Adjusted selector for #finalMessage */
             font-size: clamp(14px, 2.5vw, 18px);
             line-height: 1.6;
             margin-bottom: 10px;
+        }
+        /* Adjust finalMessage margin for proper spacing */
+        .game-over-content-box #finalMessage {
+            margin-bottom: clamp(15px, 3vw, 25px); /* Increased margin before restart button */
         }
 
         .quick-start-content ul {
@@ -89,7 +166,7 @@
             font-weight: bold;
         }
 
-        .quick-start-button, .pause-content .resume-button {
+        .quick-start-button, .pause-content .resume-button { /* Removed download-screenshot-btn here */
             background: linear-gradient(45deg, var(--star-neon-orange), var(--star-neon-red));
             border: 2px solid var(--star-neon-orange);
             border-radius: 25px;
@@ -103,7 +180,7 @@
             box-shadow: 0 0 20px var(--star-neon-orange);
             margin-top: 15px;
         }
-        .quick-start-button:hover, .pause-content .resume-button:hover {
+        .quick-start-button:hover, .pause-content .resume-button:hover { /* Removed download-screenshot-btn here */
             transform: scale(1.05);
             box-shadow: 0 0 30px var(--star-neon-orange);
         }
@@ -149,39 +226,30 @@
             overflow-x: hidden;
         }
 
+        /* --- Title Centering Rework --- */
         .top-controls {
-            display: flex;
-            justify-content: space-between;
+            display: flex; /* Changed to flex */
+            justify-content: center; /* Center content horizontally */
             align-items: center;
             padding: clamp(10px, 2vw, 20px);
             background: rgba(26, 26, 46, 0.8);
             backdrop-filter: blur(10px);
-            z-index: 100; /* Ensure controls are above everything */
-            position: relative; /* For z-index to work */
+            z-index: 100;
+            position: relative;
+            flex-wrap: wrap; /* Allow wrapping on small screens */
+            gap: 10px; /* Gap between title */
         }
 
-        .rules-button {
-            width: clamp(40px, 8vw, 60px);
-            height: clamp(40px, 8vw, 60px);
-            border-radius: 50%;
-            background: linear-gradient(45deg, var(--star-neon-green), #004400);
-            border: 2px solid var(--star-neon-green);
-            color: var(--star-neon-green);
-            font-size: clamp(16px, 3vw, 24px);
-            cursor: pointer;
-            transition: all 0.3s ease;
-            box-shadow: 0 0 20px var(--star-neon-green);
-        }
-
-        .rules-button:hover {
-            transform: scale(1.1);
-            box-shadow: 0 0 30px var(--star-neon-green);
+        /* Only title remains in top-controls and should be centered */
+        .top-controls .title {
+            margin: 0; /* Remove auto margins from flex items */
+            flex-grow: 1; /* Allow title to take available space */
+            text-align: center; /* Ensure text is centered */
         }
 
         .title {
             font-family: 'Staatliches', cursive;
             font-size: clamp(20px, 4vw, 36px);
-            text-align: center;
             color: var(--star-neon-blue);
             text-shadow: 0 0 20px var(--star-neon-blue);
             animation: titleGlow 2s ease-in-out infinite alternate;
@@ -191,13 +259,7 @@
             from { text-shadow: 0 0 20px var(--star-neon-blue); }
             to { text-shadow: 0 0 30px var(--star-neon-blue), 0 0 40px var(--star-neon-blue); }
         }
-
-        .score-display {
-            font-size: clamp(16px, 3vw, 24px);
-            color: var(--star-neon-yellow);
-            text-shadow: 0 0 15px var(--star-neon-yellow);
-            font-weight: 700;
-        }
+        /* --- End Title Centering Rework --- */
 
         .main-container {
             display: grid;
@@ -295,6 +357,22 @@
             margin-bottom: clamp(15px, 3vw, 25px);
             transition: background 1s ease-in-out; /* Smooth background transitions */
         }
+
+        /* Week progress display inside game area */
+        .week-progress-display {
+            position: absolute;
+            top: 10px; /* Position at top of game area */
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: clamp(16px, 3vw, 24px);
+            color: rgba(255, 255, 0, 0.4); /* Faded yellow for background effect */
+            text-shadow: 0 0 10px rgba(255, 255, 0, 0.3);
+            font-weight: 700;
+            z-index: 1; /* Below items and train */
+            pointer-events: none; /* Do not block interaction with game elements */
+            white-space: nowrap; /* Prevent text wrapping */
+        }
+
 
         .tracks {
             position: absolute;
@@ -424,40 +502,27 @@
             box-shadow: 0 0 30px var(--star-neon-blue);
         }
 
-        .game-over {
-            position: fixed; /* 讓它覆蓋整個視窗 */
+        /* Full page overlay for Game Over */
+        .full-page-overlay {
+            position: fixed;
             top: 0;
             left: 0;
             right: 0;
             bottom: 0;
-            background: rgba(26, 26, 46, 0.98); /* 稍微更不透明 */
-            border: none; /* 移除外框，讓它看起來不被「框住」 */
-            border-radius: 0; /* 移除圓角 */
-            display: none;
-            flex-direction: column;
+            background: rgba(0, 0, 0, 0.95); /* Dark background for the whole page */
+            display: flex; /* Centers the content box */
             align-items: center;
             justify-content: center;
-            gap: clamp(10px, 2vh, 20px); /* 使用vh確保在不同螢幕高度下適應 */
-            padding: clamp(15px, 3vh, 30px); /* 使用vh確保在不同螢幕高度下適應 */
-            z-index: 1000; /* 確保在最上層 */
-            overflow-y: auto; /* 確保內容超出時可滾動 */
+            z-index: 1002; /* Highest z-index */
+            padding: 20px; /* Some padding around the content box */
         }
-
-        .game-over h2 {
-            font-family: 'Staatliches', cursive;
-            font-size: clamp(24px, 5vw, 48px);
-            color: var(--star-neon-yellow);
-            text-shadow: 0 0 20px var(--star-neon-yellow);
-            text-align: center;
-            margin-bottom: clamp(5px, 1vh, 10px); /* 調整標題底部間距 */
-        }
-
+        
         .chart-container {
-            width: 100%; /* 取父容器的全部寬度 */
-            max-width: 400px; /* 最大寬度 */
-            aspect-ratio: 1 / 1; /* 保持正方形 */
+            width: 100%;
+            max-width: clamp(250px, 60vw, 500px); /* Increased max-width for better chart display */
+            aspect-ratio: 1 / 1;
             position: relative;
-            margin: clamp(5px, 1vh, 10px) auto; /* 垂直間距使用vh */
+            margin: clamp(5px, 1vh, 10px) auto;
         }
 
         .name-input {
@@ -470,7 +535,7 @@
             font-size: clamp(14px, 2.5vw, 18px);
             text-align: center;
             width: clamp(200px, 40vw, 300px);
-            margin-bottom: clamp(5px, 1vh, 10px); /* 調整底部間距 */
+            margin-bottom: clamp(5px, 1vh, 10px);
         }
 
         .name-input::placeholder {
@@ -489,7 +554,7 @@
             cursor: pointer;
             transition: all 0.3s ease;
             box-shadow: 0 0 20px var(--star-neon-yellow);
-            margin-top: clamp(5px, 1vh, 10px); /* 調整頂部間距 */
+            margin-top: clamp(5px, 1vh, 10px);
         }
 
         .restart-btn:hover {
@@ -517,10 +582,11 @@
             border-radius: 15px;
             padding: clamp(20px, 4vw, 40px);
             max-width: clamp(300px, 80vw, 800px);
-            max-height: 80vh;
+            max-height: 90vh; /* Allow more height */
             overflow-y: auto;
             box-shadow: 0 0 50px var(--star-neon-blue);
             position: relative;
+            text-align: left; /* Ensure text is left-aligned within rules */
         }
 
         .rules-content h3 {
@@ -529,6 +595,7 @@
             font-size: clamp(18px, 3.5vw, 28px);
             margin-bottom: 15px;
             text-shadow: 0 0 15px var(--star-neon-yellow);
+            text-align: center; /* Center rules headings */
         }
 
         .rules-content p, .rules-content li {
@@ -562,13 +629,16 @@
             font-size: clamp(12px, 2vw, 16px);
             text-shadow: 0 0 10px var(--star-neon-blue);
         }
+        /* Class to hide game elements */
+        .hidden {
+            display: none !important;
+        }
 
         /* Enhanced Responsive Design */
         @media (max-width: 1200px) {
             .main-container {
                 padding: clamp(8px, 1.5vw, 15px);
             }
-            
             .stats-grid {
                 grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
             }
@@ -579,7 +649,6 @@
                 grid-template-columns: repeat(3, 1fr);
                 gap: clamp(10px, 2vw, 15px);
             }
-            
             .game-area {
                 height: clamp(400px, 55vh, 550px);
             }
@@ -587,171 +656,140 @@
 
         @media (max-width: 768px) {
             .top-controls {
+                flex-direction: column; /* Stack elements vertically */
+                justify-content: center;
+                align-items: center;
                 padding: clamp(8px, 1.5vw, 15px);
-                gap: clamp(8px, 1.5vw, 12px);
+                gap: 10px;
+            }
+            .top-controls .title {
+                width: 100%; /* Take full width to center effectively */
+            }
+            .game-header-controls {
+                margin-top: 10px;
+                padding: clamp(8px, 1.5vw, 12px);
+                gap: clamp(10px, 2vw, 20px);
+                width: 100%; /* Ensure it spans full width for centering */
+                border-radius: 0; /* No radius on small screens if it spans full width */
+                box-shadow: none; /* Reduce shadow on small screens */
+                background: rgba(26, 26, 46, 0.9); /* More opaque */
+            }
+            .game-header-btn {
+                width: clamp(35px, 7vw, 50px);
+                height: clamp(35px, 7vw, 50px);
+                font-size: clamp(16px, 3vw, 22px);
             }
             
             .stats-grid {
                 grid-template-columns: repeat(2, 1fr);
                 gap: clamp(8px, 1.5vw, 12px);
             }
-            
             .game-area {
                 height: clamp(350px, 50vh, 450px);
             }
-            
             .stat-item {
                 padding: clamp(8px, 1.5vw, 12px);
             }
-            
             .rules-content {
                 padding: clamp(15px, 3vw, 25px);
                 margin: 10px;
             }
-            
             .chart-container {
-                max-width: 280px; /* Smaller max width for chart */
+                max-width: clamp(200px, 50vw, 350px); /* Smaller max width for chart */
             }
         }
 
         @media (max-width: 600px) {
-            .top-controls {
-                flex-wrap: wrap;
-                justify-content: center;
-                text-align: center;
+            .stats-grid {
+                grid-template-columns: 1fr; /* Stack stats on tiny screens */
             }
-            
-            .rules-button {
-                order: 1;
-            }
-            
-            .score-display {
-                order: 2;
-            }
-            
-            .title {
-                order: 3;
-                width: 100%;
-                margin-top: 8px;
-            }
-            
-            .stats-panel {
-                grid-template-columns: repeat(2, 1fr);
-            }
-            
             .controls {
                 gap: clamp(15px, 3vw, 25px);
             }
-            .top-controls .control-group {
-                order: 4;
-                width: 100%;
-                justify-content: center;
-                margin-top: 8px;
+            .overlay-mascot {
+                width: clamp(50px, 10vw, 80px); /* Smaller mascot */
+                bottom: clamp(5px, 1vw, 10px);
+                left: clamp(5px, 1vw, 10px);
+            }
+            .week-progress-display {
+                font-size: clamp(14px, 2.5vw, 20px);
             }
         }
 
         @media (max-width: 480px) {
-            .stats-panel {
-                grid-template-columns: 1fr;
-                gap: clamp(5px, 1vw, 8px);
-            }
-            
             .game-area {
                 height: clamp(280px, 40vh, 350px);
             }
-            
             .item {
                 font-size: clamp(10px, 2vw, 14px);
                 padding: clamp(3px, 0.8vw, 6px) clamp(6px, 1.2vw, 10px);
             }
-            
             .train {
                 width: clamp(40px, 8vw, 60px); /* Smaller train/mascot */
                 height: clamp(40px, 8vw, 60px);
             }
-            
             .chart-container {
-                max-width: 200px; /* Even smaller max width for chart on tiny screens */
-            }
-        }
-
-        @media (max-width: 360px) {
-            .top-controls {
-                padding: clamp(5px, 1vw, 10px);
-            }
-            
-            .game-wrapper {
-                margin: clamp(3px, 0.8vw, 8px);
-                padding: clamp(5px, 1vw, 10px);
-            }
-            
-            .controls {
-                padding: clamp(8px, 1.5vw, 15px);
-                gap: clamp(10px, 2vw, 20px);
-            }
-            
-            .control-btn {
-                width: clamp(40px, 8vw, 60px);
-                height: clamp(40px, 8vw, 60px);
-                font-size: clamp(16px, 3vw, 24px);
-            }
-            .mute-button, .pause-button {
-                width: clamp(30px, 6vw, 45px);
-                height: clamp(30px, 6vw, 45px);
-                font-size: clamp(12px, 2vw, 18px);
+                max-width: clamp(180px, 45vw, 250px); /* Even smaller max width for chart on tiny screens */
             }
         }
 
         /* Landscape orientation for mobile */
         @media (max-height: 600px) and (orientation: landscape) {
-            .game-wrapper {
-                flex-direction: row;
+            .top-controls {
+                flex-direction: row; /* Back to row for landscape */
+                justify-content: center; /* Center title */
+                align-items: center;
+                gap: 10px;
             }
-            
-            .stats-panel {
-                flex: 0 0 clamp(150px, 20vw, 200px);
-                display: flex;
-                flex-direction: column;
-                gap: clamp(4px, 0.8vw, 8px);
-                order: 1;
+            .top-controls .title {
+                flex-grow: 0; /* Title does not need to grow */
+                width: auto;
             }
-            
+            .game-header-controls {
+                width: auto; /* Allow buttons to size naturally */
+                margin-top: 0;
+                border-radius: 12px;
+                background: rgba(26, 26, 46, 0.7);
+                box-shadow: 0 5px 20px rgba(0, 255, 255, 0.2);
+                padding: clamp(5px, 1vw, 10px);
+            }
+            .stats-grid {
+                grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            }
             .game-area {
-                order: 2;
                 height: clamp(250px, 60vh, 350px);
             }
-            
             .stat-item {
                 padding: clamp(4px, 0.8vw, 8px);
             }
-            
             .stat-label {
                 font-size: clamp(10px, 1.5vw, 14px);
             }
-            
             .stat-value {
                 font-size: clamp(12px, 2vw, 16px);
+            }
+            .quick-start-content, .pause-content, .game-over-content-box, .rules-content { /* Adjust max-height for landscape */
+                max-height: 95vh; /* Even taller for landscape to reduce scroll */
             }
         }
     </style>
 </head>
 <body>
     <div class="top-controls">
-        <button class="rules-button" onclick="showRules()" aria-label="顯示遊戲規則">
+        <h1 class="title">星際師速列車：絕地神級教師挑戰</h1>
+    </div>
+
+    <!-- New control strip below the title -->
+    <div class="game-header-controls">
+        <button class="game-header-btn rules-btn" onclick="showRules()" aria-label="顯示遊戲規則">
             <i class="fas fa-circle-info"></i>
         </button>
-        <h1 class="title">星際師速列車：絕地教師挑戰</h1>
-        <div class="control-group">
-            <div class="score-display" aria-live="polite">
-                學年進度：第 <span id="weekDisplay">1</span> 週
-            </div>
-            <button class="mute-button" id="muteButton" aria-label="切換靜音">
-                <i class="fas fa-volume-up"></i>
-            </button>
-            <button class="pause-button" id="pauseButton" aria-label="暫停遊戲">
-                <i class="fas fa-pause"></i>
-            </button>
-        </div>
+        <button class="game-header-btn mute-btn" id="muteButton" aria-label="切換靜音">
+            <i class="fas fa-volume-up"></i>
+        </button>
+        <button class="game-header-btn pause-btn" id="pauseButton" aria-label="暫停遊戲">
+            <i class="fas fa-pause"></i>
+        </button>
     </div>
 
     <div class="main-container" role="main">
@@ -804,6 +842,11 @@
 
         <div class="game-wrapper">
             <div class="game-area" id="gameArea">
+                <!-- Week progress display now inside game area -->
+                <div class="week-progress-display" aria-live="polite">
+                    學年進度：第 <span id="weekDisplay">1</span> 週
+                </div>
+
                 <div class="tracks">
                     <div class="track"></div>
                     <div class="track"></div>
@@ -812,16 +855,6 @@
                 <div class="train" id="train">
                     <!-- 吉祥物圖片作為遊戲主角 -->
                     <img src="image/LiyuChillGuy.svg" alt="LiyuChillGuy Mascot" onerror="this.style.display='none'; console.log('Mascot image failed to load');">
-                </div>
-
-                <div class="game-over" id="gameOver">
-                    <h2>模範教師誕生！</h2>
-                    <div class="chart-container">
-                        <canvas id="finalStatsChart"></canvas>
-                    </div>
-                    <input type="text" class="name-input" id="teacherName" placeholder="輸入您的教師姓名" aria-label="輸入教師姓名">
-                    <div id="finalMessage" style="color: var(--star-neon-green); text-align: center; font-size: clamp(14px, 2.5vw, 18px);"></div>
-                    <button class="restart-btn" onclick="restartGame()" aria-label="重新開始挑戰">重新開始挑戰</button>
                 </div>
             </div>
         </div>
@@ -839,8 +872,9 @@
     <!-- Quick Start Overlay -->
     <div class="quick-start-overlay" id="quickStartOverlay">
         <div class="quick-start-content">
+            <img src="image/LiyuChillGuy.svg" alt="LiyuChillGuy Mascot" class="overlay-mascot">
             <h3>歡迎來到星際師速列車！</h3>
-            <p>您的任務是成為一名絕地教師，在學年中保持六項絕地屬性的平衡！</p>
+            <p>您的任務是成為一名絕地神級教師，在學年中保持六項絕地屬性的平衡！</p>
             <ul>
                 <li>使用 <span class="highlight">A/D 鍵</span> 或 <span class="highlight">左右箭頭鍵</span> 來移動您的吉祥物。</li>
                 <li>收集 <span style="color: var(--star-neon-green); font-weight: bold;">綠色光明面物品</span> 來提升屬性。</li>
@@ -848,19 +882,34 @@
                 <li><span style="color: var(--star-neon-yellow); font-weight: bold;">黃色特殊物品</span> 會給予特殊增益或減益！</li>
                 <li>注意 <span style="color: var(--star-neon-red); font-weight: bold;">健康、快樂、熱情值</span>，任何一個歸零都會挑戰失敗！</li>
             </ul>
-            <p>點擊 <span class="highlight">i 鍵</span> 或左上角按鈕隨時查看詳細規則。</p>
-            <button class="quick-start-button" onclick="hideQuickStart()" aria-label="開始遊戲">開始絕地教師挑戰！</button>
+            <p>點擊上方 <span class="highlight">i 鍵</span> 或按 <span class="highlight">I 鍵</span> 隨時查看詳細規則。</p>
+            <button class="quick-start-button" onclick="hideQuickStart()" aria-label="開始遊戲">開始絕地神級教師挑戰</button>
         </div>
     </div>
 
     <!-- Pause Overlay -->
     <div class="pause-overlay" id="pauseOverlay" style="display: none;">
         <div class="pause-content">
+            <img src="image/LiyuChillGuy.svg" alt="LiyuChillGuy Mascot" class="overlay-mascot">
             <h3>遊戲已暫停</h3>
             <p>神力正在沉睡... 請稍作休息。</p>
             <button class="resume-button" onclick="togglePause()" aria-label="繼續遊戲">
                 <i class="fas fa-play"></i> 繼續遊戲
             </button>
+        </div>
+    </div>
+
+    <!-- Game Over Screen - now a full-page overlay -->
+    <div class="full-page-overlay" id="gameOverOverlay" style="display: none;">
+        <div class="game-over-content-box" id="gameOverContent">
+            <img src="image/LiyuChillGuy.svg" alt="LiyuChillGuy Mascot" class="overlay-mascot">
+            <h2>絕地神級教師</h2>
+            <div class="chart-container">
+                <canvas id="finalStatsChart"></canvas>
+            </div>
+            <input type="text" class="name-input" id="teacherName" placeholder="輸入您的教師姓名" aria-label="輸入教師姓名">
+            <div id="finalMessage" style="color: var(--star-neon-green); text-align: center;"></div>
+            <button class="restart-btn" onclick="restartGame()" aria-label="重新開始挑戰">重新開始挑戰</button>
         </div>
     </div>
 
@@ -871,9 +920,9 @@
             </button>
             <h3>🌟 遊戲操作</h3>
             <p>使用 <span style="color: var(--star-neon-yellow);">A/D 鍵</span> 或 <span style="color: var(--star-neon-yellow);">左右箭頭鍵</span> 控制吉祥物飛梭在三條軌道間移動</p>
-            <p>點擊底部的 <span style="color: var(--star-neon-blue);">藍色箭頭按鈕</span> 也可以控制移動</p>
-            <p>點擊右上角 <span style="color: var(--star-neon-blue);">播放/暫停按鈕</span> 或按 <span style="color: var(--star-neon-yellow);">P 鍵</span> 暫停/繼續遊戲</p>
-            <p>點擊右上角 <span style="color: var(--star-neon-blue);">音量按鈕</span> 或按 <span style="color: var(--star-neon-yellow);">M 鍵</span> 切換靜音</p>
+            <p>點擊上方 <span style="color: var(--star-neon-green);">圓形 i 按鈕</span> 或按 <span style="color: var(--star-neon-yellow);">I 鍵</span> 顯示規則</p>
+            <p>點擊上方 <span style="color: var(--star-neon-blue);">音量按鈕</span> 或按 <span style="color: var(--star-neon-yellow);">M 鍵</span> 切換靜音</p>
+            <p>點擊上方 <span style="color: var(--star-neon-orange);">播放/暫停按鈕</span> 或按 <span style="color: var(--star-neon-yellow);">P 鍵</span> 暫停/繼續遊戲</p>
             
             <h3>⚡ 六大絕地屬性</h3>
             <ul>
@@ -945,42 +994,93 @@
             stressTimeoutId: null
         };
 
-        // --- Audio Setup ---
+        // --- Audio Setup (Web Audio API Synthesis) ---
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         const sfxGain = audioCtx.createGain();
         sfxGain.connect(audioCtx.destination);
         const bgmGain = audioCtx.createGain();
         bgmGain.connect(audioCtx.destination);
+        let bgmOscillator = null;
 
-        const audioBuffers = {};
+        function playBGM() {
+            if (gameState.isMuted) {
+                if (bgmOscillator) {
+                    bgmOscillator.stop();
+                    bgmOscillator = null;
+                }
+                return;
+            }
+            if (bgmOscillator) { // If BGM is already playing, stop it first to restart cleanly
+                bgmOscillator.stop();
+                bgmOscillator = null;
+            }
 
-        async function loadSound(url, name) {
-            try {
-                const response = await fetch(url);
-                const arrayBuffer = await response.arrayBuffer();
-                audioBuffers[name] = await audioCtx.decodeAudioData(arrayBuffer);
-            } catch (error) {
-                console.error(`Error loading sound ${name} from ${url}:`, error);
+            bgmOscillator = audioCtx.createOscillator();
+            bgmOscillator.type = 'sawtooth'; // A slightly more "sci-fi" sound
+            bgmOscillator.frequency.setValueAtTime(110, audioCtx.currentTime); // A2 note
+
+            const gainNode = audioCtx.createGain();
+            gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+            gainNode.gain.linearRampToValueAtTime(0.08, audioCtx.currentTime + 1); // Fade in BGM
+            
+            bgmOscillator.connect(gainNode).connect(bgmGain);
+            bgmOscillator.loop = true;
+            bgmOscillator.start(0);
+            
+            bgmGain.gain.setValueAtTime(0.5, audioCtx.currentTime); // Initial BGM volume
+        }
+
+        function stopBGM() {
+            if (bgmOscillator) {
+                bgmOscillator.stop();
+                bgmOscillator = null;
             }
         }
 
-        function playBGM() {
-            if (!audioBuffers.bgm || gameState.isMuted) return;
-            
-            const source = audioCtx.createBufferSource();
-            source.buffer = audioBuffers.bgm;
-            source.connect(bgmGain);
-            source.loop = true;
-            source.start();
-        }
-
         function playSFX(name) {
-            if (!audioBuffers[name] || gameState.isMuted) return;
-            
-            const source = audioCtx.createBufferSource();
-            source.buffer = audioBuffers[name];
-            source.connect(sfxGain);
-            source.start(0);
+            if (gameState.isMuted) return;
+
+            const now = audioCtx.currentTime;
+            const oscillator = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            oscillator.connect(gain);
+            gain.connect(sfxGain);
+
+            switch (name) {
+                case 'good_item':
+                    oscillator.type = 'sine';
+                    oscillator.frequency.setValueAtTime(440, now); // A4
+                    oscillator.frequency.exponentialRampToValueAtTime(880, now + 0.1); // Rise to A5
+                    gain.gain.setValueAtTime(0.3, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2); // Quick fade
+                    break;
+                case 'bad_item':
+                    oscillator.type = 'sawtooth';
+                    oscillator.frequency.setValueAtTime(330, now); // E4
+                    oscillator.frequency.exponentialRampToValueAtTime(165, now + 0.15); // Fall to E3
+                    gain.gain.setValueAtTime(0.4, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3); // Quick fade
+                    break;
+                case 'special_item':
+                    oscillator.type = 'triangle';
+                    oscillator.frequency.setValueAtTime(660, now); // E5
+                    oscillator.frequency.exponentialRampToValueAtTime(1320, now + 0.05); // Quick rise
+                    oscillator.frequency.exponentialRampToValueAtTime(660, now + 0.1); // Quick fall
+                    gain.gain.setValueAtTime(0.5, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    break;
+                case 'game_over':
+                    oscillator.type = 'square';
+                    oscillator.frequency.setValueAtTime(90, now); // Low note
+                    gain.gain.setValueAtTime(0.6, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 2); // Sustained fade
+                    break;
+                default:
+                    return;
+            }
+
+            oscillator.start(now);
+            oscillator.stop(now + 2); // Ensure it stops after max possible duration
         }
 
         function toggleMute() {
@@ -991,25 +1091,12 @@
             muteButton.innerHTML = gameState.isMuted ? '<i class="fas fa-volume-mute"></i>' : '<i class="fas fa-volume-up"></i>';
             muteButton.setAttribute('aria-label', gameState.isMuted ? '取消靜音' : '切換靜音');
 
-            // If BGM was playing, stop and restart it to apply mute
-            if (!gameState.isMuted && !bgmPlaying) {
-                 // Restart BGM if it was supposed to play but stopped due to mute
-                 // A more robust solution might store the BGM source node
+            if (!gameState.isMuted && gameState.gameRunning && !gameState.isPaused) {
+                playBGM(); // Restart BGM if unmuted and game is running
+            } else if (gameState.isMuted) {
+                stopBGM(); // Stop BGM if muted
             }
         }
-
-        // Load all sounds on page load
-        document.addEventListener('DOMContentLoaded', async () => {
-            await loadSound('audio/bgm.mp3', 'bgm'); // Replace with your BGM path
-            await loadSound('audio/collect_good.mp3', 'good_item'); // Replace
-            await loadSound('audio/collect_bad.mp3', 'bad_item'); // Replace
-            await loadSound('audio/collect_special.mp3', 'special_item'); // Replace
-            await loadSound('audio/game_over.mp3', 'game_over'); // Replace
-
-            // Start BGM once loaded and user interacts
-            // Autoplay policies require user interaction, so we'll start it after quick start
-            // playBGM(); // Don't call directly, wait for user interaction
-        });
 
         // --- Game Data ---
         // 加分物品 (Good Items)
@@ -1023,7 +1110,7 @@
             { icon: '📈', name: '學生進步', effects: [{ type: 'stat', stat: 'achievement', value: 15 }] },
             { icon: '🏆', name: '競賽佳績', effects: [{ type: 'stat', stat: 'achievement', value: 15 }] },
             { icon: '🏅', name: '傑出評鑑', effects: [{ type: 'stat', stat: 'achievement', value: 15 }, { type: 'stat', stat: 'elegance', value: 5 }] },
-            { icon: '🚀', name: '升學輔導', effects: [{ type: 'stat', stat: 'achievement', value: 15 }] },
+            { icon: '🚀', name: '學生傑出', effects: [{ type: 'stat', stat: 'achievement', value: 15 }] },
             { icon: '🌟', name: '榮譽表彰', effects: [{ type: 'stat', stat: 'achievement', value: 15 }, { type: 'stat', stat: 'passion', value: 5 }] },
 
             { icon: '💻', name: '科技教學', effects: [{ type: 'stat', stat: 'innovation', value: 15 }] },
@@ -1039,7 +1126,7 @@
             { icon: '🧠', name: '壓力管理', effects: [{ type: 'stat', stat: 'health', value: 15 }] },
 
             { icon: '😊', name: '學生笑顏', effects: [{ type: 'stat', stat: 'happiness', value: 15 }] },
-            { icon: '🤗', name: '同儕互助', effects: [{ type: 'stat', stat: 'happiness', value: 15 }, { type: 'stat', stat: 'health', value: 5 }] },
+            { icon: '🤗', name: '同事取暖', effects: [{ type: 'stat', stat: 'happiness', value: 15 }, { type: 'stat', stat: 'health', value: 5 }] },
             { icon: '👍', name: '家長肯定', effects: [{ type: 'stat', stat: 'happiness', value: 15 }] },
             { icon: '✨', name: '自我成就', effects: [{ type: 'stat', stat: 'happiness', value: 15 }, { type: 'stat', stat: 'achievement', value: 5 }] },
             { icon: '🌲', name: '戶外活動', effects: [{ type: 'stat', stat: 'happiness', value: 15 }, { type: 'stat', stat: 'health', value: 5 }] },
@@ -1071,7 +1158,7 @@
             { icon: '⚙️', name: '僵化課程', effects: [{ type: 'stat', stat: 'innovation', value: -10 }] },
             { icon: '🕰️', name: '教材過時', effects: [{ type: 'stat', stat: 'innovation', value: -10 }, { type: 'stat', stat: 'passion', value: -5 }] },
 
-            { icon: '⏰', name: '長工時', effects: [{ type: 'stat', stat: 'health', value: -10 }] },
+            { icon: '⏰', name: '過長工時', effects: [{ type: 'stat', stat: 'health', value: -10 }] },
             { icon: '🌙', name: '熬夜加班', effects: [{ type: 'stat', stat: 'health', value: -10 }, { type: 'stat', stat: 'happiness', value: -5 }] },
             { icon: '🍔', name: '飲食不均', effects: [{ type: 'stat', stat: 'health', value: -10 }] },
             { icon: '😫', name: '身心俱疲', effects: [{ type: 'stat', stat: 'health', value: -10 }, { type: 'stat', stat: 'passion', value: -5 }] },
@@ -1109,6 +1196,9 @@
         ];
 
         function startGame() {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume(); // Resume audio context on user interaction
+            }
             if (gameState.animationFrameId) {
                 cancelAnimationFrame(gameState.animationFrameId);
             }
@@ -1120,6 +1210,11 @@
             document.getElementById('pauseButton').innerHTML = '<i class="fas fa-pause"></i>';
             document.getElementById('pauseButton').setAttribute('aria-label', '暫停遊戲');
             document.getElementById('pauseOverlay').style.display = 'none';
+
+            // Ensure main game elements are visible and hide game over if it was showing
+            document.querySelector('.main-container').classList.remove('hidden');
+            document.querySelector('.controls').classList.remove('hidden');
+            document.getElementById('gameOverOverlay').style.display = 'none'; 
 
             playBGM(); // Start BGM after user initiates game
 
@@ -1142,14 +1237,14 @@
                 pauseButton.setAttribute('aria-label', '繼續遊戲');
                 pauseOverlay.style.display = 'flex';
                 sfxGain.gain.value = 0; // Mute SFX when paused
-                bgmGain.gain.value = 0; // Mute BGM when paused
+                stopBGM(); // Stop BGM when paused
             } else {
                 pauseButton.innerHTML = '<i class="fas fa-pause"></i>';
                 pauseButton.setAttribute('aria-label', '暫停遊戲');
                 pauseOverlay.style.display = 'none';
                 if (!gameState.isMuted) {
                     sfxGain.gain.value = 1; // Restore SFX volume
-                    bgmGain.gain.value = 0.5; // Restore BGM volume
+                    playBGM(); // Restart BGM if unmuted
                 }
                 gameLoop();
                 weekTimer();
@@ -1384,7 +1479,8 @@
             
             gameState.weekTimeoutId = setTimeout(() => {
                 gameState.week++;
-                document.getElementById('weekDisplay').textContent = gameState.week;
+                document.getElementById('weekDisplay').textContent = gameState.week; // In-game display
+
                 gameState.gameSpeed = 1 + (gameState.week - 1) * 0.05;
                 gameState.itemSpawnRate = 0.02 + (gameState.week - 1) * 0.001;
                 
@@ -1395,7 +1491,7 @@
                 } else {
                     endGame(); // Ensure game ends at week 52 if not already
                 }
-            }, 2000); // Adjust week duration as needed
+            }, 1000); // Changed to 1000ms (1 second) per week
         }
 
         function stressTimer() {
@@ -1485,10 +1581,17 @@
             gameState.items.forEach(item => item.element.remove());
             gameState.items = [];
             
+            // Hide main game elements and other overlays
+            document.querySelector('.main-container').classList.add('hidden');
+            document.querySelector('.controls').classList.add('hidden');
+            document.getElementById('quickStartOverlay').style.display = 'none'; 
+            document.getElementById('pauseOverlay').style.display = 'none';
+            document.getElementById('rulesOverlay').style.display = 'none';
+            
             // Show game over screen
-            document.getElementById('gameOver').style.display = 'flex';
+            document.getElementById('gameOverOverlay').style.display = 'flex';
             playSFX('game_over');
-            bgmGain.gain.value = 0; // Mute BGM on game over
+            stopBGM(); // Stop BGM on game over
             
             // Calculate final message
             const avgStats = Object.values(gameState.stats).reduce((a, b) => a + b, 0) / 6;
@@ -1594,9 +1697,14 @@
             gameState.itemSpawnRate = 0.02;
             
             // Reset UI
-            document.getElementById('weekDisplay').textContent = '1';
-            document.getElementById('gameOver').style.display = 'none';
+            document.getElementById('weekDisplay').textContent = '1'; // In-game display
+
+            document.getElementById('gameOverOverlay').style.display = 'none'; // Hide game over overlay
             document.getElementById('teacherName').value = '';
+            
+            // Show main game elements
+            document.querySelector('.main-container').classList.remove('hidden');
+            document.querySelector('.controls').classList.remove('hidden');
             
             // Reset train position
             const train = document.getElementById('train');
@@ -1608,25 +1716,40 @@
         }
 
         function showRules() {
+            const wasPaused = gameState.isPaused; // Remember pause state
             if (gameState.gameRunning && !gameState.isPaused) {
                 togglePause(); // Pause game if running
             }
             document.getElementById('rulesOverlay').style.display = 'flex';
+            // Store original paused state if game was running.
+            // This is handled by togglePause, which will set isPaused to true.
+            // We just need to make sure we don't accidentally resume if it was already paused or not running.
+            document.getElementById('rulesOverlay').dataset.wasGamePaused = wasPaused ? 'true' : 'false';
         }
 
         function hideRules() {
             document.getElementById('rulesOverlay').style.display = 'none';
-            if (gameState.gameRunning && gameState.isPaused) {
+            // Only resume if the game was running and not paused before showing rules
+            // AND we are not currently in a game-over state.
+            const wasGamePaused = document.getElementById('rulesOverlay').dataset.wasGamePaused === 'true';
+            if (gameState.gameRunning && gameState.isPaused && wasGamePaused && document.getElementById('gameOverOverlay').style.display === 'none') {
                 togglePause(); // Resume game if it was paused to show rules
             }
         }
 
         function showQuickStart() {
             document.getElementById('quickStartOverlay').style.display = 'flex';
+            // Hide main game elements if quick start is shown
+            document.querySelector('.main-container').classList.add('hidden');
+            document.querySelector('.controls').classList.add('hidden');
         }
 
         function hideQuickStart() {
             document.getElementById('quickStartOverlay').style.display = 'none';
+            // Show main game elements when quick start is hidden
+            document.querySelector('.main-container').classList.remove('hidden');
+            document.querySelector('.controls').classList.remove('hidden');
+
             if (!gameState.gameRunning) { // Only start game if it hasn't started yet
                 startGame();
             }
@@ -1735,8 +1858,11 @@
 
         document.getElementById('leftBtn').addEventListener('click', () => moveTrain('left'));
         document.getElementById('rightBtn').addEventListener('click', () => moveTrain('right'));
+        // Event listeners for the new controls strip
+        document.querySelector('.game-header-btn.rules-btn').addEventListener('click', showRules);
         document.getElementById('muteButton').addEventListener('click', toggleMute);
         document.getElementById('pauseButton').addEventListener('click', togglePause);
+
 
         document.getElementById('teacherName').addEventListener('input', (e) => {
             // This is just a placeholder; if you want to display the name on the chart,
